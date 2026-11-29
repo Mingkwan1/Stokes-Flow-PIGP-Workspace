@@ -304,99 +304,50 @@ GAMMA_AUTO     = 1.2
 GAMMA_CROSS    = 0.0        
 ELL_INIT       = 0.3         
 
-_NM_IT = [0]
+def optimize(theta0):
+    """Nelder-Mead from theta0, then L-BFGS from the Nelder-Mead result.
+    Returns (the theta with the lower nlp, total iterations)."""
+    # 1) Nelder-Mead (SciPy, through jaxopt). It only needs values; the zero gradient
+    #    stops jaxopt.ScipyMinimize from computing jax.grad at every step.
+    def nm_progress(th):
+        nm_progress.it += 1
+        if nm_progress.it % NM_PRINT_EVERY == 0:
+            print(f"[NM] iter {nm_progress.it:5d}   nlp = {float(nlp_safe(th)):.6e}", flush=True)
+    nm_progress.it = 0
 
-def _nm_value_zero_grad(th):
-    """Nelder-Mead uses only the value; the zero gradient satisfies jaxopt's interface."""
-    return nlp_safe(th), jnp.zeros_like(th)
-
-def _nm_callback(th):
-    """Count iterations and print the objective every NM_PRINT_EVERY iterations."""
-    _NM_IT[0] += 1
-    if _NM_IT[0] % NM_PRINT_EVERY == 0:
-        print(f"[NM] iter {_NM_IT[0]:5d}   nlp = {float(nlp_safe(th)):.6e}", flush=True)
-
-_LBFGS = {"it": 0, "th0": None}
-
-def _lbfgs_callback(z):
-    """Count L-BFGS iterations and print the objective every LBFGS_PRINT_EVERY iterations.
-    L-BFGS works on z, so theta = th0 + LBFGS_SCALE * z is rebuilt for the printout."""
-    _LBFGS["it"] += 1
-    if _LBFGS["it"] % LBFGS_PRINT_EVERY == 0:
-        th = _LBFGS["th0"] + LBFGS_SCALE * z
-        print(f"[LBFGS] iter {_LBFGS['it']:5d}   nlp = {float(nlp_safe(th)):.6e}", flush=True)
-
-GRAD_CHUNK = 128   # rows of a kernel block differentiated at once (caps gradient memory)
-
-def _grad_K_contraction(th, Wc):
-    """sum_ij Wc_ij * dK_ij/dtheta for symmetric weights Wc, one block row-chunk at a time.
-    Reverse mode through the whole of build_K stores every intermediate of every
-    kernel entry at once (about 11 GB for 5432 rows). Here each block is cut into
-    chunks of GRAD_CHUNK rows and differentiated separately (lax.map runs them in
-    sequence), so only one chunk's intermediates exist at a time.
-    """
-    offs, s0 = [], 0
-    for _, R, _ in BLOCKS:
-        offs.append(s0)
-        s0 += R.shape[0]
-    g = jnp.zeros_like(th)
-    for i, (ki, Ri, _) in enumerate(BLOCKS):
-        ni = Ri.shape[0]
-        nch = -(-ni // GRAD_CHUNK)
-        pad = nch * GRAD_CHUNK - ni
-        Rpad = jnp.concatenate([Ri, jnp.repeat(Ri[:1], pad, axis=0)]).reshape(nch, GRAD_CHUNK, 3)
-        for j in range(i, len(BLOCKS)):
-            kj, Rj, _ = BLOCKS[j]
-            Wij = Wc[offs[i]:offs[i] + ni, offs[j]:offs[j] + Rj.shape[0]] * (1.0 if i == j else 2.0)
-            Wpad = jnp.concatenate([Wij, jnp.zeros((pad, Wij.shape[1]))]).reshape(nch, GRAD_CHUNK, -1)
-            def one(args, ki=ki, kj=kj, Rj=Rj):
-                Rc, Wcc = args
-                _, back = jax.vjp(lambda t: kblock(ki, Rc, kj, Rj, t), th)
-                return back(Wcc)[0]
-            g = g + jax.lax.map(one, (Rpad, Wpad)).sum(axis=0)
-    return g
-@jax.jit
-def _lbfgs_value_and_grad(z, th0):
-    """theta = th0 + LBFGS_SCALE * z. Failed points: large value, zero gradient."""
-    th = th0 + LBFGS_SCALE * z
-    n  = NTRAIN
-    K  = build_K(th) + (EPS_JITTER**2) * jnp.eye(n)
-    Lc = jnp.linalg.cholesky(K)
-    alpha = cho_solve((Lc, True), y)
-    v = (0.5*jnp.dot(y, alpha) + jnp.sum(jnp.log(jnp.diag(Lc)))
-         + 0.5*n*jnp.log(2.0*jnp.pi) + jnp.sum(th))
-    W = cho_solve((Lc, True), jnp.eye(n)) - jnp.outer(alpha, alpha)
-    g = _grad_K_contraction(th, 0.5 * W) + 1.0
-    # v, g = jax.value_and_grad(neg_log_posterior)(th0 + LBFGS_SCALE * z)
-    ok = jnp.isfinite(v) & jnp.all(jnp.isfinite(g))
-    return jnp.where(ok, v, 1e10), jnp.where(ok, LBFGS_SCALE * g, 0.0)
-
-NM_SOLVER = jaxopt.ScipyMinimize(
-    fun=_nm_value_zero_grad, value_and_grad=True,
-    method="Nelder-Mead", tol=NM_TOL, maxiter=NM_ITER,
-    callback=_nm_callback, options={"disp": True, "adaptive": True})
-
-LBFGS_SOLVER = jaxopt.ScipyMinimize(
-    fun=_lbfgs_value_and_grad, value_and_grad=True, method="L-BFGS-B",
-    tol=LBFGS_TOL, maxiter=LBFGS_ITER, callback=_lbfgs_callback)
-
-def run_nelder_mead(x0):
-    _NM_IT[0] = 0
-    res = NM_SOLVER.run(x0)
-    return res.params, int(res.state.iter_num)
-
-def run_nm_then_lbfgs(x0):
-    ta, nit = run_nelder_mead(x0)
+    nm = jaxopt.ScipyMinimize(fun=lambda th: (nlp_safe(th), jnp.zeros_like(th)),
+                              value_and_grad=True, method="Nelder-Mead",
+                              tol=NM_TOL, maxiter=NM_ITER, callback=nm_progress,
+                              options={"adaptive": True})
+    theta_nm, nm_state = nm.run(theta0)
+    nlp_nm = float(nlp_safe(theta_nm))
+    print(f"[NM] done: {int(nm_state.iter_num)} iterations, nlp = {nlp_nm:.6e}", flush=True)
     if LBFGS_ITER <= 0:
-        return ta, nit
-    f_nm = float(nlp_safe(ta))
-    res  = LBFGS_SOLVER.run(jnp.zeros_like(ta), ta)
-    tb   = ta + LBFGS_SCALE * res.params
-    f_lb = float(nlp_safe(tb))
-    ok   = bool(jnp.all(jnp.isfinite(tb))) and f_lb < f_nm
-    print(f"[lbfgs] NM {f_nm:.6e} -> LBFGS {f_lb:.6e}  "
-          f"({int(res.state.iter_num)} iters)  {'accepted' if ok else 'REJECTED, keeping NM'}")
-    return (tb if ok else ta), nit + int(res.state.iter_num)
+        return theta_nm, int(nm_state.iter_num)
+
+    # 2) L-BFGS (jaxopt), gradient by jax.grad. Memory: about 11-19 GB at 5432 training rows.
+    #    Run one iteration at a time (instead of lbfgs.run) so every iteration can be printed.
+    #    error = gradient norm, the quantity L-BFGS drives below LBFGS_TOL.
+    lbfgs = jaxopt.LBFGS(fun=neg_log_posterior, maxiter=LBFGS_ITER, tol=LBFGS_TOL)
+    lbfgs_step = jax.jit(lbfgs.update)            # first call compiles (a few minutes at full size)
+    theta_lb, lb_state = theta_nm, lbfgs.init_state(theta_nm)
+    t0 = time.time()
+    for it in range(1, LBFGS_ITER + 1):
+        theta_lb, lb_state = lbfgs_step(theta_lb, lb_state)
+        if it % LBFGS_PRINT_EVERY == 0:
+            print(f"[LBFGS] iter {it:4d}   nlp = {float(lb_state.value):.6e}   "
+                  f"error = {float(lb_state.error):.3e}   ({time.time() - t0:.0f} s)", flush=True)
+        if lb_state.error < LBFGS_TOL:
+            break
+    nlp_lb = float(nlp_safe(theta_lb))
+    print(f"[LBFGS] done: {int(lb_state.iter_num)} iterations, nlp = {nlp_lb:.6e}", flush=True)
+
+    # 3) keep the better of the two
+    n_iter = int(nm_state.iter_num) + int(lb_state.iter_num)
+    if nlp_lb < nlp_nm:
+        return theta_lb, n_iter
+    print("[LBFGS] no improvement, keeping the Nelder-Mead result", flush=True)
+    return theta_nm, n_iter
 
 ### Prediction
 
@@ -553,8 +504,7 @@ if __name__ == "__main__":
         raise RuntimeError("Initial K is not positive definite: increase EPS_JITTER "
                            "or lower GAMMA_CROSS.")
 
-    t0 = time.time()
-    theta_opt, n_iter = run_nm_then_lbfgs(theta_init)
+    theta_opt, n_iter = optimize(theta_init)
     print(f"[opt] {n_iter} iterations in {time.time() - t0:.1f} s   "
           f"nlp = {float(nlp_safe(theta_opt)):.6e}")
 
