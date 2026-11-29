@@ -4,8 +4,8 @@ Replicating Fujita-san work on inferring 3D Stokes flow using PIGP.
 Steady Stokes flow in an x-periodic pipe of radius R(x) = width(x) / 2,
 width(x) = avg_width + 2 a sin(2 pi x / L).
 
-    python 3d_stokes_flow_pigp.py                          straight pipe (a = 0), vs exact Poiseuille
-    python 3d_stokes_flow_pigp.py --geometry sinusoidal    sinusoidal pipe (a = 0.2), vs a 3D FEM reference
+    uv run python src/workspace/3d_stokes_flow_pigp.py                          straight pipe (a = 0), vs exact Poiseuille
+    uv run python src/workspace/3d_stokes_flow_pigp.py --geometry sinusoidal    sinusoidal pipe (a = 0.2), vs a 3D FEM reference
                                                       (fem_stokes_3d.py, solved once and cached)
 """
 
@@ -23,7 +23,7 @@ import jax.numpy as jnp
 import jax.random as jrd
 import jaxopt
 import numpy as onp
-from jax.scipy.linalg import solve_triangular
+from jax.scipy.linalg import solve_triangular, cho_solve
 
 import fem_stokes_3d
 import plotting_3d
@@ -43,7 +43,7 @@ GEOMETRY = args.geometry
 
 ## Output
 
-OUTDIR = Path(__file__).resolve().parent / "output" / GEOMETRY   # next to this script
+OUTDIR = Path(__file__).resolve().parent / "output_750" / GEOMETRY   # next to this script
 ERRDIR = OUTDIR / "errors"
 ERRDIR.mkdir(parents=True, exist_ok=True)
 
@@ -88,8 +88,8 @@ R0 = radius(0.0)                               # = radius(L)
 NX_WALL, NT_WALL = 24, 16    # wall rings along x  x  points per ring          -> 384
 NR_DISK, NT_DISK = 20, 16    # periodic cross-section: radii x half-turn angles -> 160
 DISK_MARGIN      = 0.98       # cross-section points stay inside 0.9 R (off the wall points)
-N_F              = 400       # interior collocation points
-F_MARGIN         = 0.98      # collocation points stay inside 0.98 R
+N_F              = 750       # interior collocation points
+F_MARGIN         = 0.9      # collocation points stay inside 0.9 R
 SEED             = 67
 
 assert NR_DISK % 2 == 0, "NR_DISK must be even (no repeated r = 0 point)"
@@ -287,22 +287,22 @@ def neg_log_posterior(theta):
 
 @jax.jit
 def nlp_safe(theta):
-    """Cholesky failure (NaN) -> large finite value, so Nelder-Mead moves away."""
     v = neg_log_posterior(theta)
     return jnp.where(jnp.isfinite(v), v, 1e10)
 
 ### Optimization
 
-NM_ITER        = 1000
+NM_ITER        = 500
 NM_TOL         = 1e-5
 NM_PRINT_EVERY = 25
-LBFGS_ITER     = 300         # 0 = Nelder-Mead only
+LBFGS_ITER     = 300         
 LBFGS_TOL      = 1e-10
 LBFGS_SCALE    = 0.01        # L-BFGS optimizes z with theta = theta_NM + LBFGS_SCALE * z
+LBFGS_PRINT_EVERY = 25
 
-GAMMA_AUTO     = 1.2         # initial gamma, u_a-u_a and p-p
-GAMMA_CROSS    = 0.0         # initial gamma, u_a-u_b (a != b): must start below GAMMA_AUTO
-ELL_INIT       = 0.3         # initial length scale, all blocks and axes
+GAMMA_AUTO     = 1.2         
+GAMMA_CROSS    = 0.0        
+ELL_INIT       = 0.3         
 
 _NM_IT = [0]
 
@@ -316,10 +316,58 @@ def _nm_callback(th):
     if _NM_IT[0] % NM_PRINT_EVERY == 0:
         print(f"[NM] iter {_NM_IT[0]:5d}   nlp = {float(nlp_safe(th)):.6e}", flush=True)
 
+_LBFGS = {"it": 0, "th0": None}
+
+def _lbfgs_callback(z):
+    """Count L-BFGS iterations and print the objective every LBFGS_PRINT_EVERY iterations.
+    L-BFGS works on z, so theta = th0 + LBFGS_SCALE * z is rebuilt for the printout."""
+    _LBFGS["it"] += 1
+    if _LBFGS["it"] % LBFGS_PRINT_EVERY == 0:
+        th = _LBFGS["th0"] + LBFGS_SCALE * z
+        print(f"[LBFGS] iter {_LBFGS['it']:5d}   nlp = {float(nlp_safe(th)):.6e}", flush=True)
+
+GRAD_CHUNK = 128   # rows of a kernel block differentiated at once (caps gradient memory)
+
+def _grad_K_contraction(th, Wc):
+    """sum_ij Wc_ij * dK_ij/dtheta for symmetric weights Wc, one block row-chunk at a time.
+    Reverse mode through the whole of build_K stores every intermediate of every
+    kernel entry at once (about 11 GB for 5432 rows). Here each block is cut into
+    chunks of GRAD_CHUNK rows and differentiated separately (lax.map runs them in
+    sequence), so only one chunk's intermediates exist at a time.
+    """
+    offs, s0 = [], 0
+    for _, R, _ in BLOCKS:
+        offs.append(s0)
+        s0 += R.shape[0]
+    g = jnp.zeros_like(th)
+    for i, (ki, Ri, _) in enumerate(BLOCKS):
+        ni = Ri.shape[0]
+        nch = -(-ni // GRAD_CHUNK)
+        pad = nch * GRAD_CHUNK - ni
+        Rpad = jnp.concatenate([Ri, jnp.repeat(Ri[:1], pad, axis=0)]).reshape(nch, GRAD_CHUNK, 3)
+        for j in range(i, len(BLOCKS)):
+            kj, Rj, _ = BLOCKS[j]
+            Wij = Wc[offs[i]:offs[i] + ni, offs[j]:offs[j] + Rj.shape[0]] * (1.0 if i == j else 2.0)
+            Wpad = jnp.concatenate([Wij, jnp.zeros((pad, Wij.shape[1]))]).reshape(nch, GRAD_CHUNK, -1)
+            def one(args, ki=ki, kj=kj, Rj=Rj):
+                Rc, Wcc = args
+                _, back = jax.vjp(lambda t: kblock(ki, Rc, kj, Rj, t), th)
+                return back(Wcc)[0]
+            g = g + jax.lax.map(one, (Rpad, Wpad)).sum(axis=0)
+    return g
 @jax.jit
 def _lbfgs_value_and_grad(z, th0):
     """theta = th0 + LBFGS_SCALE * z. Failed points: large value, zero gradient."""
-    v, g = jax.value_and_grad(neg_log_posterior)(th0 + LBFGS_SCALE * z)
+    th = th0 + LBFGS_SCALE * z
+    n  = NTRAIN
+    K  = build_K(th) + (EPS_JITTER**2) * jnp.eye(n)
+    Lc = jnp.linalg.cholesky(K)
+    alpha = cho_solve((Lc, True), y)
+    v = (0.5*jnp.dot(y, alpha) + jnp.sum(jnp.log(jnp.diag(Lc)))
+         + 0.5*n*jnp.log(2.0*jnp.pi) + jnp.sum(th))
+    W = cho_solve((Lc, True), jnp.eye(n)) - jnp.outer(alpha, alpha)
+    g = _grad_K_contraction(th, 0.5 * W) + 1.0
+    # v, g = jax.value_and_grad(neg_log_posterior)(th0 + LBFGS_SCALE * z)
     ok = jnp.isfinite(v) & jnp.all(jnp.isfinite(g))
     return jnp.where(ok, v, 1e10), jnp.where(ok, LBFGS_SCALE * g, 0.0)
 
@@ -330,7 +378,7 @@ NM_SOLVER = jaxopt.ScipyMinimize(
 
 LBFGS_SOLVER = jaxopt.ScipyMinimize(
     fun=_lbfgs_value_and_grad, value_and_grad=True, method="L-BFGS-B",
-    tol=LBFGS_TOL, maxiter=LBFGS_ITER)
+    tol=LBFGS_TOL, maxiter=LBFGS_ITER, callback=_lbfgs_callback)
 
 def run_nelder_mead(x0):
     _NM_IT[0] = 0
