@@ -284,3 +284,9 @@ pjsub -x REFIT=1,DT=0.008,NLOOP=100,NMITER=100,NSNAP=3,TOL=0.001,ARTIFICIAL=340,
 
 - put the loss vs iteration of L-BFGS, or loss vs ADAM iter
 - convergence to truncation error 
+
+The relative error cal have problem.
+
+maybe problem with points of boundary
+
+Jusst put the points on the end

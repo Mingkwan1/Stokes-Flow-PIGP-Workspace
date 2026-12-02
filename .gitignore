@@ -19,6 +19,8 @@ src/workspace/_init_.py
 
 u_prediction.png
 
+src/workspace/stokes_flow/output_adam/sinusoidal/
+
 run_err.log
 run.log.d[0-9]*
 .d[0-9]*_nodeinfo

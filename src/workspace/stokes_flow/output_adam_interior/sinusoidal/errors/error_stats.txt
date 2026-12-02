@@ -1,0 +1,50 @@
+# geometry = sinusoidal   a = 0.2   L = 2.5   R0 = 0.5   F = 12.0
+# reference = 3D FEM, scikit-fem Taylor-Hood P2/P1, disk_refs = 4, nx = 64
+# ntrain = 5036   L = nlp / N = -2.237285e+00   Adam iterations = 7352
+# columns: min, max, mean of the signed value;  mean|.| = mean of its absolute value
+# absolute error: u_pred - u_ref;  relative error: (u_pred - u_ref) / u_ref, 0 where u_ref = 0
+# residual: div u and f_a - F_a of the posterior mean (no reference needed)
+
+[error, volume]  n = 4000
+  absolute error  e = u_pred - u_ref
+                         min           max          mean       mean|.|
+  u_x          -1.494964e-02  9.302460e-03 -7.369783e-04  1.669785e-03
+  u_y          -1.197732e-02  7.153291e-03  6.577641e-05  9.855157e-04
+  u_z          -1.056488e-02  1.188099e-02  1.000487e-04  9.729685e-04
+  relative error  (u_pred - u_ref) / u_ref   (0 where u_ref = 0)
+                         min           max          mean       mean|.|
+  u_x          -2.787541e-01  3.457783e-01 -1.212668e-03  1.158383e-02
+  u_y          -3.389760e+02  5.397369e+01 -1.226178e-01  3.460711e-01
+  u_z          -6.241816e+01  2.038298e+01 -5.983912e-02  1.794367e-01
+
+[error, plane xy]  n = 2501
+  absolute error  e = u_pred - u_ref
+                         min           max          mean       mean|.|
+  u_x          -1.568605e-02  9.479638e-03 -7.026325e-04  2.031609e-03
+  u_y          -1.356160e-02  8.852198e-03  1.128659e-05  1.217604e-03
+  u_z          -1.316747e-03  1.808205e-03  1.074403e-04  3.268961e-04
+  relative error  (u_pred - u_ref) / u_ref   (0 where u_ref = 0)
+                         min           max          mean       mean|.|
+  u_x          -3.139234e-01  6.128328e-01  1.180751e-03  1.139531e-02
+  u_y          -4.314139e+04  4.026622e+05  1.819305e+02  3.898260e+02
+  u_z          -1.069161e+07  6.822316e+06 -6.483093e+03  5.262363e+04
+
+[error, plane xz]  n = 2501
+  absolute error  e = u_pred - u_ref
+                         min           max          mean       mean|.|
+  u_x          -1.486517e-02  9.404396e-03 -1.099598e-03  2.335489e-03
+  u_y          -4.227489e-03  2.103025e-03  1.499515e-05  5.705315e-04
+  u_z          -1.287010e-02  1.285729e-02  1.519908e-04  1.246034e-03
+  relative error  (u_pred - u_ref) / u_ref   (0 where u_ref = 0)
+                         min           max          mean       mean|.|
+  u_x          -3.212600e-01  4.140021e-01  1.098649e-04  1.137535e-02
+  u_y          -4.997123e+06  5.047901e+07  3.056657e+04  9.915983e+04
+  u_z          -9.834174e+04  9.255291e+04 -2.311002e+01  2.353892e+02
+
+[PDE residual, volume]  n = 4000
+  residual of the posterior mean
+                         min           max          mean       mean|.|
+  div u        -2.515210e-01  2.150680e-01 -2.075655e-04  1.150613e-02
+  f1 - F1      -8.784395e+00  3.323620e+00 -8.395589e-02  3.349823e-01
+  f2 - F2      -7.774877e-01  1.332280e+00  9.779678e-04  3.583918e-02
+  f3 - F3      -1.417080e+00  1.126036e+00  2.026815e-03  4.678820e-02

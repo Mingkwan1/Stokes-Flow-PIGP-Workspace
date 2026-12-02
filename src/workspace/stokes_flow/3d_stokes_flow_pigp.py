@@ -22,6 +22,7 @@ jax.config.update("jax_enable_x64", True)
 import jax.numpy as jnp
 import jax.random as jrd
 import jaxopt
+import optax
 import numpy as onp
 from jax.scipy.linalg import solve_triangular, cho_solve
 
@@ -43,7 +44,7 @@ GEOMETRY = args.geometry
 
 ## Output
 
-OUTDIR = Path(__file__).resolve().parent / "output_750" / GEOMETRY   # next to this script
+OUTDIR = Path(__file__).resolve().parent / "output_750_newinterior" / GEOMETRY   # next to this script
 ERRDIR = OUTDIR / "errors"
 ERRDIR.mkdir(parents=True, exist_ok=True)
 
@@ -88,7 +89,7 @@ R0 = radius(0.0)                               # = radius(L)
 NX_WALL, NT_WALL = 24, 16    # wall rings along x  x  points per ring          -> 384
 NR_DISK, NT_DISK = 20, 16    # periodic cross-section: radii x half-turn angles -> 160
 DISK_MARGIN      = 0.98       # cross-section points stay inside 0.9 R (off the wall points)
-N_F              = 750       # interior collocation points
+N_F              = 500       # interior collocation points
 F_MARGIN         = 0.9      # collocation points stay inside 0.9 R
 SEED             = 67
 
@@ -280,7 +281,7 @@ def neg_log_posterior(theta):
     K  = build_K(theta) + (EPS_JITTER**2) * jnp.eye(NTRAIN)
     Lc = jnp.linalg.cholesky(K)
     v  = solve_triangular(Lc, y, lower=True)
-    jeffreys_nlp = jnp.sum(theta)   # Molina eq. 29 on (A = e^gamma, l): sum(gamma) + sum(log l)
+    jeffreys_nlp = jnp.sum(theta)   
     nlp = (0.5*jnp.dot(v, v) + jnp.sum(jnp.log(jnp.diag(Lc)))
            + 0.5*NTRAIN*jnp.log(2.0*jnp.pi)) + jeffreys_nlp
     return nlp
@@ -295,7 +296,7 @@ def nlp_safe(theta):
 NM_ITER        = 500
 NM_TOL         = 1e-5
 NM_PRINT_EVERY = 25
-LBFGS_ITER     = 300         
+LBFGS_ITER     = 500         
 LBFGS_TOL      = 1e-10
 LBFGS_SCALE    = 0.01        # L-BFGS optimizes z with theta = theta_NM + LBFGS_SCALE * z
 LBFGS_PRINT_EVERY = 25
@@ -304,55 +305,105 @@ GAMMA_AUTO     = 1.2
 GAMMA_CROSS    = 0.0        
 ELL_INIT       = 0.3         
 
-def optimize(theta0):
-    """Nelder-Mead from theta0, then L-BFGS from the Nelder-Mead result.
-    Returns (the theta with the lower nlp, total iterations)."""
-    # 1) Nelder-Mead (SciPy, through jaxopt). It only needs values; the zero gradient
-    #    stops jaxopt.ScipyMinimize from computing jax.grad at every step.
-    def nm_progress(th):
-        nm_progress.it += 1
-        if nm_progress.it % NM_PRINT_EVERY == 0:
-            print(f"[NM] iter {nm_progress.it:5d}   nlp = {float(nlp_safe(th)):.6e}", flush=True)
-    nm_progress.it = 0
 
-    nm = jaxopt.ScipyMinimize(fun=lambda th: (nlp_safe(th), jnp.zeros_like(th)),
-                              value_and_grad=True, method="Nelder-Mead",
-                              tol=NM_TOL, maxiter=NM_ITER, callback=nm_progress,
-                              options={"adaptive": True})
-    theta_nm, nm_state = nm.run(theta0)
-    nlp_nm = float(nlp_safe(theta_nm))
-    print(f"[NM] done: {int(nm_state.iter_num)} iterations, nlp = {nlp_nm:.6e}", flush=True)
-    if LBFGS_ITER <= 0:
-        return theta_nm, int(nm_state.iter_num)
+### Optimization: Adam (optax)
 
-    # 2) L-BFGS (jaxopt), gradient by jax.grad. Memory: about 11-19 GB at 5432 training rows.
-    #    Run one iteration at a time (instead of lbfgs.run) so every iteration can be printed.
-    #    error = gradient norm, the quantity L-BFGS drives below LBFGS_TOL.
-    lbfgs = jaxopt.LBFGS(fun=neg_log_posterior, maxiter=LBFGS_ITER, tol=LBFGS_TOL)
-    lbfgs_step = jax.jit(lbfgs.update)            # first call compiles (a few minutes at full size)
-    theta_lb, lb_state = theta_nm, lbfgs.init_state(theta_nm)
-    t0 = time.time()
-    for it in range(1, LBFGS_ITER + 1):
-        theta_lb, lb_state = lbfgs_step(theta_lb, lb_state)
-        if it % LBFGS_PRINT_EVERY == 0:
-            print(f"[LBFGS] iter {it:4d}   nlp = {float(lb_state.value):.6e}   "
-                  f"error = {float(lb_state.error):.3e}   ({time.time() - t0:.0f} s)", flush=True)
-        if lb_state.error < LBFGS_TOL:
+ADAM_LR      = 1e-3          # learning rate
+ADAM_ITER    = 10000          # maximum iterations (raise it, with a longer elapse in run_gpu.sh, if the 0.1 stop is not reached)
+GRAD_TOL     = 0.1           # stop when |grad L| < GRAD_TOL twice in a row
+PRINT_EVERY  = 25            # progress line interval
+DIAG_EVERY   = 100           # diagnostics line interval (0 = off); does not change the optimization
+N_CHECK_IN   = 500           # held-out interior points for the diagnostics (not training points)
+N_CHECK_WALL = 300           # held-out wall points for the diagnostics
+
+GAMMA_INIT   = 0.0           # initial gamma (A = e^gamma = 1), all 4 kernels
+LOG_ELL_INIT = -0.5          # initial log l (l = 0.61), all 4 kernels and 3 axes
+
+
+def loss(theta):
+    """L = nlp / NTRAIN (Fujita: log posterior divided by the number of training data)."""
+    return neg_log_posterior(theta) / NTRAIN
+
+
+def optimize(theta0, diagnose):
+    """Adam from theta0. Prints L and |grad L| every PRINT_EVERY iterations and the line
+    diagnose(theta)[2] every DIAG_EVERY iterations. Returns (last theta, iterations)."""
+    adam = optax.adam(ADAM_LR)
+
+    @jax.jit
+    def step(theta, state):
+        L, g = jax.value_and_grad(loss)(theta)
+        updates, state = adam.update(g, state, theta)
+        return optax.apply_updates(theta, updates), state, L, jnp.linalg.norm(g)
+
+    theta, state = theta0, adam.init(theta0)
+    n_below, t0 = 0, time.time()
+    for it in range(1, ADAM_ITER + 1):
+        theta, state, L, gnorm = step(theta, state)          # L, |grad L| before this update
+        L, gnorm = float(L), float(gnorm)
+        if not onp.isfinite(L):
+            raise RuntimeError(f"[Adam] L is not finite at iteration {it}")
+        if it % PRINT_EVERY == 0:
+            print(f"[Adam] iter {it:5d}   L = {L:.6e}   |grad L| = {gnorm:.3e}   "
+                  f"({time.time() - t0:.0f} s)", flush=True)
+        if DIAG_EVERY and it % DIAG_EVERY == 0:
+            print(f"[Adam]   {diagnose(theta)[2]}", flush=True)
+        n_below = n_below + 1 if gnorm < GRAD_TOL else 0
+        if n_below == 2:
+            print(f"[Adam] stop: |grad L| < {GRAD_TOL} twice in a row", flush=True)
             break
-    nlp_lb = float(nlp_safe(theta_lb))
-    print(f"[LBFGS] done: {int(lb_state.iter_num)} iterations, nlp = {nlp_lb:.6e}", flush=True)
+    print(f"[Adam] done: {it} iterations, L = {float(loss(theta)):.6e}", flush=True)
+    return theta, it
 
-    # 3) keep the better of the two
-    n_iter = int(nm_state.iter_num) + int(lb_state.iter_num)
-    if nlp_lb < nlp_nm:
-        return theta_lb, n_iter
-    print("[LBFGS] no improvement, keeping the Nelder-Mead result", flush=True)
-    return theta_nm, n_iter
+# def optimize(theta0):
+#     """Nelder-Mead from theta0, then L-BFGS from the Nelder-Mead result.
+#     Returns (the theta with the lower nlp, total iterations)."""
+#     # 1) Nelder-Mead (SciPy, through jaxopt). It only needs values; the zero gradient
+#     #    stops jaxopt.ScipyMinimize from computing jax.grad at every step.
+#     def nm_progress(th):
+#         nm_progress.it += 1
+#         if nm_progress.it % NM_PRINT_EVERY == 0:
+#             print(f"[NM] iter {nm_progress.it:5d}   nlp = {float(nlp_safe(th)):.6e}", flush=True)
+#     nm_progress.it = 0
+
+#     nm = jaxopt.ScipyMinimize(fun=lambda th: (nlp_safe(th), jnp.zeros_like(th)),
+#                               value_and_grad=True, method="Nelder-Mead",
+#                               tol=NM_TOL, maxiter=NM_ITER, callback=nm_progress,
+#                               options={"adaptive": True})
+#     theta_nm, nm_state = nm.run(theta0)
+#     nlp_nm = float(nlp_safe(theta_nm))
+#     print(f"[NM] done: {int(nm_state.iter_num)} iterations, nlp = {nlp_nm:.6e}", flush=True)
+#     if LBFGS_ITER <= 0:
+#         return theta_nm, int(nm_state.iter_num)
+
+#     # 2) L-BFGS (jaxopt), gradient by jax.grad. Memory: about 11-19 GB at 5432 training rows.
+#     #    Run one iteration at a time (instead of lbfgs.run) so every iteration can be printed.
+#     #    error = gradient norm, the quantity L-BFGS drives below LBFGS_TOL.
+#     lbfgs = jaxopt.LBFGS(fun=neg_log_posterior, maxiter=LBFGS_ITER, tol=LBFGS_TOL)
+#     lbfgs_step = jax.jit(lbfgs.update)            # first call compiles (a few minutes at full size)
+#     theta_lb, lb_state = theta_nm, lbfgs.init_state(theta_nm)
+#     t0 = time.time()
+#     for it in range(1, LBFGS_ITER + 1):
+#         theta_lb, lb_state = lbfgs_step(theta_lb, lb_state)
+#         if it % LBFGS_PRINT_EVERY == 0:
+#             print(f"[LBFGS] iter {it:4d}   nlp = {float(lb_state.value):.6e}   "
+#                   f"error = {float(lb_state.error):.3e}   ({time.time() - t0:.0f} s)", flush=True)
+#         if lb_state.error < LBFGS_TOL:
+#             break
+#     nlp_lb = float(nlp_safe(theta_lb))
+#     print(f"[LBFGS] done: {int(lb_state.iter_num)} iterations, nlp = {nlp_lb:.6e}", flush=True)
+
+#     # 3) keep the better of the two
+#     n_iter = int(nm_state.iter_num) + int(lb_state.iter_num)
+#     if nlp_lb < nlp_nm:
+#         return theta_lb, n_iter
+#     print("[LBFGS] no improvement, keeping the Nelder-Mead result", flush=True)
+#     return theta_nm, n_iter
 
 ### Prediction
 
 NX_TEST, NR_TEST = 61, 41    # plane grids: points along x  x  across the pipe
-TEST_MARGIN      = 0.98      # plane grids stay inside 0.98 R
+TEST_MARGIN      = 1.0      # plane grids stay inside 1.0 R
 N_PROFILE        = 101       # points on each profile line
 X_PROFILE        = L / 2     # x position of the profile lines
 N_TEST_VOL       = 4000      # random points over the whole volume (error statistics)
@@ -386,6 +437,34 @@ def predict_mean(th, alpha, R_star, star):
 def predict_u(th, Lc, alpha, R_star):
     return {c: tuple(onp.asarray(v) for v in predict(th, Lc, alpha, R_star, c))
             for c in ("u1", "u2", "u3")}
+
+### Diagnostics (held-out points, never used for training)
+
+U_SCALE = float(FBODY[0]) * float(R0)**2 / (4 * η)       # Poiseuille centreline speed = velocity scale
+
+R_chk_in = sample_interior(N_CHECK_IN, jrd.PRNGKey(SEED + 2), F_MARGIN)
+_xw = jrd.uniform(jrd.PRNGKey(SEED + 3), (N_CHECK_WALL,), maxval=L)
+_tw = jrd.uniform(jrd.PRNGKey(SEED + 4), (N_CHECK_WALL,), maxval=2*jnp.pi)
+R_chk_wall = jnp.stack([_xw, radius(_xw)*jnp.cos(_tw), radius(_xw)*jnp.sin(_tw)], axis=-1)
+
+CROSS = {1: (0, 3), 2: (0, 5), 4: (3, 5)}    # cross kernel -> its two auto kernels (u1-u2, u1-u3, u2-u3)
+
+def diagnose(th):
+    """(mom, wall, line) on held-out points; does not change the optimization.
+    mom  = rms|f - F| / |F|          interior   (momentum residual of the posterior mean)
+    div  = rms(div u) * R0 / U       interior
+    wall = rms|u| / U                wall       (no-slip violation; ~0 together with large mom = collapse)
+    rho  = max A_ab / sqrt(A_aa A_bb) over the cross kernels (>= 1 at equal length scales: K invalid)"""
+    _, alpha = factorize(th)
+    F = float(FBODY[0])
+    f = [predict_mean(th, alpha, R_chk_in, nf(i)) for i in range(3)]
+    mom = float(jnp.sqrt(jnp.mean((f[0] - F)**2 + f[1]**2 + f[2]**2)) / F)
+    div = float(jnp.sqrt(jnp.mean(predict_mean(th, alpha, R_chk_in, "s")**2)) * float(R0) / U_SCALE)
+    uw = [predict_mean(th, alpha, R_chk_wall, nu(i)) for i in range(3)]
+    wall = float(jnp.sqrt(jnp.mean(uw[0]**2 + uw[1]**2 + uw[2]**2)) / U_SCALE)
+    g = onp.asarray(th).reshape(7, 4)[:, 0]
+    rho = max(float(onp.exp(g[c] - 0.5*(g[i] + g[j]))) for c, (i, j) in CROSS.items())
+    return mom, wall, f"held-out: mom {mom:.3e}   div {div:.3e}   wall {wall:.3e}   rho_max {rho:.3f}"
 
 def plane_grid(axis):
     """axis = 1: x-y plane (z = 0);  axis = 2: x-z plane (y = 0)."""
@@ -504,7 +583,7 @@ if __name__ == "__main__":
         raise RuntimeError("Initial K is not positive definite: increase EPS_JITTER "
                            "or lower GAMMA_CROSS.")
 
-    theta_opt, n_iter = optimize(theta_init)
+    theta_opt, n_iter = optimize(theta_init, diagnose)
     print(f"[opt] {n_iter} iterations in {time.time() - t0:.1f} s   "
           f"nlp = {float(nlp_safe(theta_opt)):.6e}")
 
