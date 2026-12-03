@@ -20,4 +20,4 @@ nvidia-smi
 
 cd /work/jh250081a/n15005/Stokes-Flow-PIGP-Workspace
 
-uv run python src/workspace/shared_stokes_flow/data_prep.py --shape sinusoidal --v  \
+uv run python src/workspace/shared_stokes_flow/data_prep.py --shape sinusoidal --verbose  \
