@@ -126,17 +126,17 @@ class DataPrep:
             fig.show()
         return fig
 
-    def width(self, x):
+    def width(self, x, a):
             """Width of the pipe at position x."""
             return self.avg_width + 2 * a * jnp.sin(2 * jnp.pi * x / self.L)
 
-    def radius(self, x):
-        return self.width(x) / 2
+    def radius(self, x, a):
+        return self.width(x, a) / 2
 
-    def sample_interior(self, n, key, margin):
+    def sample_interior(self, n, key, margin, a):
         kx, kr, kt = jrd.split(key, 3)
         x = jrd.uniform(kx, (n,), minval=0.0, maxval=self.L)
-        r = margin * self.radius(x) * jnp.sqrt(jrd.uniform(kr, (n,)))
+        r = margin * self.radius(x, a) * jnp.sqrt(jrd.uniform(kr, (n,)))
         t = jrd.uniform(kt, (n,), minval=0.0, maxval=2*jnp.pi)
         return jnp.stack([x, r * jnp.cos(t), r * jnp.sin(t)], axis=-1)
 
@@ -147,10 +147,10 @@ class DataPrep:
                                      jnp.linspace(0.0, 2*jnp.pi, self.NT_WALL, endpoint=False),
                                      indexing="ij")
         R_wall = jnp.stack([x_u_b,
-                            self.radius(x_u_b) * jnp.cos(boundary_theta),
-                            self.radius(x_u_b) * jnp.sin(boundary_theta)], axis=-1).reshape(-1, 3)
+                            self.radius(x_u_b, a) * jnp.cos(boundary_theta),
+                            self.radius(x_u_b, a) * jnp.sin(boundary_theta)], axis=-1).reshape(-1, 3)
 
-        radial, theta_around_disk = jnp.meshgrid(jnp.linspace(-DISK_MARGIN*R0, DISK_MARGIN*R0, self.NR_DISK),
+        radial, theta_around_disk = jnp.meshgrid(jnp.linspace(-self.DISK_MARGIN*R0, self.DISK_MARGIN*R0, self.NR_DISK),
                                                 jnp.linspace(0.0, jnp.pi, self.NT_DISK, endpoint=False),
                                                 indexing="ij")
         R_disk = jnp.stack([jnp.zeros_like(radial),
@@ -159,11 +159,11 @@ class DataPrep:
         R_dSu = R_disk
         R_sp  = R_disk
 
-        R_f = self.sample_interior(self.N_F, jrd.PRNGKey(self.SEED), self.F_MARGIN)
+        R_f = self.sample_interior(self.N_F, jrd.PRNGKey(self.SEED), self.F_MARGIN,a=a)
         R_s = R_f
 
-        # return {"R_wall": R_wall, "R_dSu": R_dSu, "R_sp": R_sp, "R_f": R_f, "R_s": R_s}
-        return {"R_wall": R_wall}
+        return {"R_wall": R_wall, "R_dSu": R_dSu,  "R_f": R_f, "R_s": R_s}
+        # return {"R_wall": R_wall}
 
     def _build_sinusoidal(self, **params) -> dict[str, jnp.ndarray]:
         a = 0.2       
@@ -173,9 +173,9 @@ class DataPrep:
                                             jnp.linspace(0.0, 2*jnp.pi, self.NT_WALL, endpoint=False),
                                             indexing="ij")
         R_wall = jnp.stack([x_u_b,
-                            self.radius(x_u_b) * jnp.cos(boundary_theta),
-                            self.radius(x_u_b) * jnp.sin(boundary_theta)], axis=-1).reshape(-1, 3)
-        radial, theta_around_disk = jnp.meshgrid(jnp.linspace(-DISK_MARGIN*R0, DISK_MARGIN*R0, self.NR_DISK),
+                            self.radius(x_u_b, a) * jnp.cos(boundary_theta),
+                            self.radius(x_u_b, a) * jnp.sin(boundary_theta)], axis=-1).reshape(-1, 3)
+        radial, theta_around_disk = jnp.meshgrid(jnp.linspace(-self.DISK_MARGIN*R0, self.DISK_MARGIN*R0, self.NR_DISK),
                                                 jnp.linspace(0.0, jnp.pi, self.NT_DISK, endpoint=False),
                                                 indexing="ij")
         R_disk = jnp.stack([jnp.zeros_like(radial),
@@ -184,7 +184,7 @@ class DataPrep:
         R_dSu = R_disk
         R_sp  = R_disk
 
-        R_f = self.sample_interior(self.N_F, jrd.PRNGKey(self.SEED), self.F_MARGIN)
+        R_f = self.sample_interior(self.N_F, jrd.PRNGKey(self.SEED), self.F_MARGIN,a=a)
         R_s = R_f
         return {"R_wall": R_wall, "R_dSu": R_dSu, "R_sp": R_sp, "R_f": R_f, "R_s": R_s}
 
