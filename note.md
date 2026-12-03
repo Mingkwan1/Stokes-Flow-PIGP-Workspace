@@ -278,3 +278,15 @@ pjsub -x REFIT=1,DT=0.008,NLOOP=100,NMITER=100,NSNAP=3,TOL=0.001,ARTIFICIAL=340,
 pjsub -x REFIT=1,DT=0.008,NLOOP=100,NMITER=100,NSNAP=3,TOL=0.001,ARTIFICIAL=340,LBFGS-ITER=100,LBFGS-TOL=1e-5,MODE="sparse",NOBS=40,SIGMAOBS=0.0 run.sh
 pjsub -x REFIT=1,DT=0.008,NLOOP=100,NMITER=100,NSNAP=3,TOL=0.001,ARTIFICIAL=340,LBFGS-ITER=100,LBFGS-TOL=1e-5,MODE="sparse",NOBS=40,SIGMAOBS=0.01 run.sh
 pjsub -x REFIT=1,DT=0.008,NLOOP=100,NMITER=100,NSNAP=3,TOL=0.001,ARTIFICIAL=340,LBFGS-ITER=100,LBFGS-TOL=1e-5,MODE="both",NOBS=40,SIGMAOBS=0.01 run.sh
+
+
+### 20261127
+
+- put the loss vs iteration of L-BFGS, or loss vs ADAM iter
+- convergence to truncation error 
+
+The relative error cal have problem.
+
+maybe problem with points of boundary
+
+Jusst put the points on the end

@@ -19,6 +19,8 @@ src/workspace/_init_.py
 
 u_prediction.png
 
+src/workspace/stokes_flow/output_adam/sinusoidal/
+
 run_err.log
 run.log.d[0-9]*
 .d[0-9]*_nodeinfo
@@ -30,3 +32,5 @@ logs_patch/
 /work/jh250081a/n15005/Stokes-Flow-PIGP-Workspace/src/workspace/output_analysis/
 
 /work/jh250081a/n15005/Stokes-Flow-PIGP-Workspace/note.md
+
+src/workspace/stokes_flow/output/

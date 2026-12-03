@@ -1,0 +1,30 @@
+# a = 0.0   L = 2.5   R0 = 0.5   F = 12.0
+# reference = exact Poiseuille
+# ntrain = 3048   nlp = -5.618655e+03   iterations = 501
+# error: e = u_pred - u_ref;  mean_abs = mean|e|;  rel = ||e_c||_2 / ||u_ref||_2 (norm of the full reference velocity)
+# residual: div u and f_a - F_a of the posterior mean (no reference needed)
+
+[error, volume]  n = 4000
+                       min           max          mean      mean_abs           rel
+u_x          -8.900456e-03  4.691365e-03 -1.732426e-03  1.973683e-03  5.863889e-03
+u_y          -7.297999e-03  5.759170e-03 -3.752233e-04  9.208581e-04  2.889093e-03
+u_z          -6.273524e-03  9.629118e-03 -2.426902e-04  9.122633e-04  3.018897e-03
+
+[error, plane xy]  n = 2501
+                       min           max          mean      mean_abs           rel
+u_x          -9.342328e-03  3.084943e-03 -2.374682e-03  2.568370e-03  6.106524e-03
+u_y          -7.338415e-03  1.758184e-03 -7.392076e-04  1.087676e-03  2.910414e-03
+u_z          -5.738196e-03  4.864188e-03 -1.301220e-04  1.089625e-03  2.777920e-03
+
+[error, plane xz]  n = 2501
+                       min           max          mean      mean_abs           rel
+u_x          -6.251021e-03  4.100668e-03 -1.593973e-03  1.855493e-03  4.378729e-03
+u_y          -7.344957e-03  3.424376e-03 -4.487346e-04  1.068213e-03  2.735599e-03
+u_z          -5.890673e-03  1.014934e-02 -5.011752e-04  1.172756e-03  3.249027e-03
+
+[PDE residual, volume]  n = 4000
+                       min           max          mean      mean_abs           rel
+div u        -5.313411e-02  7.462526e-02 -8.263432e-05  5.949707e-03             -
+f1 - F1      -3.561070e+00  1.118950e+00 -1.264411e-01  2.949171e-01             -
+f2 - F2      -1.135707e+00  7.184968e-01 -2.738750e-02  1.242681e-01             -
+f3 - F3      -1.319313e+00  5.772293e-01 -4.704995e-02  1.293682e-01             -

@@ -8,12 +8,14 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
-    "jax>=0.11.0",
+    "jax[cuda12]>=0.11.0 ; sys_platform == 'linux'",
     "jaxopt>=0.8.5",
     "latexmk>=0.0.2",
     "matplotlib>=3.9.4",
     "optax>=0.2.8",
     "pandas>=2.3.3",
+    "plotly>=7.2.0",
+    "pyamg>=5.4.1",
     "scikit-fem>=12.0.2",
 ]
 
