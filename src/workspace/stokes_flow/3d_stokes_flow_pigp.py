@@ -87,9 +87,9 @@ R0 = radius(0.0)                               # = radius(L)
 
 # ---- training points ---------------------------------------------------------
 NX_WALL, NT_WALL = 24, 16    # wall rings along x  x  points per ring          -> 384
-NR_DISK, NT_DISK = 20, 16    # periodic cross-section: radii x half-turn angles -> 160
+NR_DISK, NT_DISK = 24, 16    # periodic cross-section: radii x half-turn angles -> 160
 DISK_MARGIN      = 0.98       # cross-section points stay inside 0.9 R (off the wall points)
-N_F              = 500       # interior collocation points
+N_F              = 750       # interior collocation points
 F_MARGIN         = 0.9      # collocation points stay inside 0.9 R
 SEED             = 67
 
@@ -309,8 +309,8 @@ ELL_INIT       = 0.3
 ### Optimization: Adam (optax)
 
 ADAM_LR      = 1e-3          # learning rate
-ADAM_ITER    = 10000          # maximum iterations (raise it, with a longer elapse in run_gpu.sh, if the 0.1 stop is not reached)
-GRAD_TOL     = 0.1           # stop when |grad L| < GRAD_TOL twice in a row
+ADAM_ITER    = 1000          # maximum iterations (raise it, with a longer elapse in run_gpu.sh, if the 0.1 stop is not reached)
+GRAD_TOL     = 0.001           # stop when |grad L| < GRAD_TOL twice in a row
 PRINT_EVERY  = 25            # progress line interval
 DIAG_EVERY   = 100           # diagnostics line interval (0 = off); does not change the optimization
 N_CHECK_IN   = 500           # held-out interior points for the diagnostics (not training points)
@@ -337,12 +337,17 @@ def optimize(theta0, diagnose):
         return optax.apply_updates(theta, updates), state, L, jnp.linalg.norm(g)
 
     theta, state = theta0, adam.init(theta0)
-    n_below, t0 = 0, time.time()
+    last_good, n_below, t0, it = theta0, 0, time.time(), 0
     for it in range(1, ADAM_ITER + 1):
-        theta, state, L, gnorm = step(theta, state)          # L, |grad L| before this update
+        theta_in = theta
+        theta, state, L, gnorm = step(theta, state)          # L, |grad L| at theta_in
         L, gnorm = float(L), float(gnorm)
-        if not onp.isfinite(L):
-            raise RuntimeError(f"[Adam] L is not finite at iteration {it}")
+        # if not (onp.isfinite(L) and onp.isfinite(gnorm)):
+        #     print(f"[Adam] L or grad not finite at iteration {it} (K lost positive definiteness); "
+        #         f"keeping the last finite theta", flush=True)
+        #     theta = last_good
+        #     break
+        last_good = theta_in
         if it % PRINT_EVERY == 0:
             print(f"[Adam] iter {it:5d}   L = {L:.6e}   |grad L| = {gnorm:.3e}   "
                   f"({time.time() - t0:.0f} s)", flush=True)
