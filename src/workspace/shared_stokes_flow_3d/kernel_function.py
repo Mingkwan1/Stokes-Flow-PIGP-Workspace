@@ -42,11 +42,6 @@ def _sqrt_safe(u):
     pos = u > 0.0
     return jnp.where(pos, jnp.sqrt(jnp.where(pos, u, 1.0)), 0.0)
 
-
-# Matérn profiles written as functions of u = c * r² with hand-coded derivatives.
-# Differentiating through sqrt(r²) directly gives NaN (or wrong zeros) at x = y,
-# which is exactly where the diagonal blocks of K are evaluated.
-
 @jax.custom_jvp
 def _m32(u):                                   # (1 + s) e^-s,  s = sqrt(u),  u = 3 r²
     s = _sqrt_safe(u)
@@ -88,8 +83,11 @@ def _m52_d1_jvp(primals, tangents):
 # ---------------------------------------------------------------------- #
 def rbf(x, y, params):
     """Squared exponential. Infinitely differentiable -> safe with any operator."""
-    return params["sigma"] ** 2 * jnp.exp(-0.5 * _sqdist(x, y, params["ell"]))
+    return params["sigma"] * jnp.exp(-0.5 * _sqdist(x, y, params["ell"]))
 
+def rbf3d(x, y, params):
+    """Squared exponential. Infinitely differentiable -> safe with any operator."""
+    return params["sigma"] * jnp.exp(-0.5 * _sqdist(x['x'], y['x'], params["ellx"])) * jnp.exp(-0.5 * _sqdist(x['y'], y['y'], params["elly"])) * jnp.exp(-0.5 * _sqdist(x['z'], y['z'], params["ellz"]))
 
 def matern12(x, y, params):
     """Matérn ν=1/2 (exponential). Not differentiable at x = y -> plain GP only."""
@@ -134,6 +132,7 @@ def polynomial(x, y, params, degree: int = 2):
 # ---------------------------------------------------------------------- #
 KERNELS = {
     "rbf": rbf,
+    "rbf3d": rbf3d,
     "matern12": matern12,
     "matern32": matern32,
     "matern52": matern52,
