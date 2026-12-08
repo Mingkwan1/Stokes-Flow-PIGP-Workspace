@@ -86,8 +86,12 @@ def rbf(x, y, params):
     return params["sigma"] * jnp.exp(-0.5 * _sqdist(x, y, params["ell"]))
 
 def rbf3d(x, y, params):
-    """Squared exponential. Infinitely differentiable -> safe with any operator."""
-    return params["sigma"] * jnp.exp(-0.5 * _sqdist(x['x'], y['x'], params["ellx"])) * jnp.exp(-0.5 * _sqdist(x['y'], y['y'], params["elly"])) * jnp.exp(-0.5 * _sqdist(x['z'], y['z'], params["ellz"]))
+    """Product of 1D squared exponentials, one length scale per axis (Molina et al. 2023, eq. 6).
+    x, y are (3,) arrays: index 0, 1, 2 = x, y, z. Infinitely differentiable."""
+    return (params["sigma"]
+            * jnp.exp(-0.5 * _sqdist(x[0], y[0], params["ellx"]))
+            * jnp.exp(-0.5 * _sqdist(x[1], y[1], params["elly"]))
+            * jnp.exp(-0.5 * _sqdist(x[2], y[2], params["ellz"])))
 
 def matern12(x, y, params):
     """Matérn ν=1/2 (exponential). Not differentiable at x = y -> plain GP only."""
@@ -144,6 +148,7 @@ KERNELS = {
 
 _DEFAULT_PARAMS = {
     "rbf":        {"sigma": 1.0, "ell": 1.0},
+    "rbf3d":      {"sigma": 1.0, "ellx": 1.0, "elly": 1.0, "ellz": 1.0},
     "matern12":   {"sigma": 1.0, "ell": 1.0},
     "matern32":   {"sigma": 1.0, "ell": 1.0},
     "matern52":   {"sigma": 1.0, "ell": 1.0},
@@ -156,7 +161,7 @@ _DEFAULT_PARAMS = {
 _INF = float("inf")
 # Highest derivative order allowed on EACH argument (∇² on x and on y needs >= 2).
 MAX_DERIV_PER_ARG = {
-    "rbf": _INF, "rq": _INF, "periodic": _INF, "linear": _INF, "polynomial": _INF,
+    "rbf": _INF, "rbf3d": _INF, "rq": _INF, "periodic": _INF, "linear": _INF, "polynomial": _INF,
     "matern52": 2, "matern32": 1, "matern12": 0,
 }
 

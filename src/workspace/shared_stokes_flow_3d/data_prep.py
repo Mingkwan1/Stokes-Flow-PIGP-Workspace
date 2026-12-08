@@ -162,7 +162,7 @@ class DataPrep:
         R_f = self.sample_interior(self.N_F, jrd.PRNGKey(self.SEED), self.F_MARGIN,a=a)
         R_s = R_f
 
-        return {"R_wall": R_wall, "R_dSu": R_dSu,  "R_f": R_f, "R_s": R_s}
+        return {"R_wall": R_wall, "R_dSu": R_dSu, "R_sp": R_sp, "R_f": R_f, "R_s": R_s}
         # return {"R_wall": R_wall}
 
     def _build_sinusoidal(self, **params) -> dict[str, jnp.ndarray]:
