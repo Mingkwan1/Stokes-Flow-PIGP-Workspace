@@ -5,11 +5,13 @@ Convention
 ----------
 Every kernel is a pure function of ONE pair of points:
 
-    k(x, y, params) -> scalar          x, y : (3,)
+    k(x, y, params) -> scalar          x, y : (d,),  d = 2 or 3
+
+Most kernels work in any dimension; rbf2d / rbf3d are for d = 2 / d = 3 only.
 
 params is a dict (a JAX pytree, so the optimizer can differentiate w.r.t. it):
     sigma : output scale, k(x, x) = sigma**2
-    ell   : length scale, scalar or (3,) for one length scale per axis (ARD)
+    ell   : length scale, scalar or (d,) for one length scale per axis (ARD)
     + kernel-specific keys, see default_params(name)
 
 Standalone:
@@ -25,7 +27,7 @@ import jax.numpy as jnp
 
 jax.config.update("jax_enable_x64", True)
 
-DIM = 3
+DIMS = (2, 3)
 
 
 # ---------------------------------------------------------------------- #
@@ -79,11 +81,18 @@ def _m52_d1_jvp(primals, tangents):
 
 
 # ---------------------------------------------------------------------- #
-# Kernels: k(x, y, params) -> scalar,  x, y : (3,)
+# Kernels: k(x, y, params) -> scalar,  x, y : (d,)
 # ---------------------------------------------------------------------- #
 def rbf(x, y, params):
     """Squared exponential. Infinitely differentiable -> safe with any operator."""
     return params["sigma"] * jnp.exp(-0.5 * _sqdist(x, y, params["ell"]))
+
+def rbf2d(x, y, params):
+    """2D version of rbf3d: product of 1D squared exponentials in x and y.
+    x, y are (2,) arrays: index 0, 1 = x, y. Infinitely differentiable."""
+    return (params["sigma"]
+            * jnp.exp(-0.5 * _sqdist(x[0], y[0], params["ellx"]))
+            * jnp.exp(-0.5 * _sqdist(x[1], y[1], params["elly"])))
 
 def rbf3d(x, y, params):
     """Product of 1D squared exponentials, one length scale per axis (Molina et al. 2023, eq. 6).
@@ -136,6 +145,7 @@ def polynomial(x, y, params, degree: int = 2):
 # ---------------------------------------------------------------------- #
 KERNELS = {
     "rbf": rbf,
+    "rbf2d": rbf2d,
     "rbf3d": rbf3d,
     "matern12": matern12,
     "matern32": matern32,
@@ -148,6 +158,7 @@ KERNELS = {
 
 _DEFAULT_PARAMS = {
     "rbf":        {"sigma": 1.0, "ell": 1.0},
+    "rbf2d":      {"sigma": 1.0, "ellx": 1.0, "elly": 1.0},
     "rbf3d":      {"sigma": 1.0, "ellx": 1.0, "elly": 1.0, "ellz": 1.0},
     "matern12":   {"sigma": 1.0, "ell": 1.0},
     "matern32":   {"sigma": 1.0, "ell": 1.0},
@@ -161,7 +172,7 @@ _DEFAULT_PARAMS = {
 _INF = float("inf")
 # Highest derivative order allowed on EACH argument (∇² on x and on y needs >= 2).
 MAX_DERIV_PER_ARG = {
-    "rbf": _INF, "rbf3d": _INF, "rq": _INF, "periodic": _INF, "linear": _INF, "polynomial": _INF,
+    "rbf": _INF, "rbf2d": _INF, "rbf3d": _INF, "rq": _INF, "periodic": _INF, "linear": _INF, "polynomial": _INF,
     "matern52": 2, "matern32": 1, "matern12": 0,
 }
 
@@ -184,14 +195,15 @@ def default_params(name: str) -> dict[str, jnp.ndarray]:
 def gram(kernel, X, Y, params):
     """Evaluate a pointwise kernel on two point sets.
 
-    X : (N, 3) or (3,),  Y : (M, 3) or (3,)  ->  (N, M, *out_shape)
+    X : (N, d) or (d,),  Y : (M, d) or (d,),  d = 2 or 3  ->  (N, M, *out_shape)
 
     `kernel` can be any f(x, y, params), including operator-applied kernels
-    (scalar output -> (N, M); 3x3 output -> (N, M, 3, 3)).
+    (scalar output -> (N, M); d x d output -> (N, M, d, d)).
     """
     X, Y = jnp.atleast_2d(X), jnp.atleast_2d(Y)
-    if X.shape[-1] != DIM or Y.shape[-1] != DIM:
-        raise ValueError(f"Expected points of shape (N, {DIM}); got X {X.shape}, Y {Y.shape}.")
+    if X.shape[-1] != Y.shape[-1] or X.shape[-1] not in DIMS:
+        raise ValueError(f"Expected points of shape (N, d), d in {DIMS}, same d for X and Y; "
+                         f"got X {X.shape}, Y {Y.shape}.")
     k_row = jax.vmap(kernel, in_axes=(None, 0, None))              # one x vs all Y -> (M,)
     return jax.vmap(k_row, in_axes=(0, None, None))(X, Y, params)  # all X        -> (N, M)
 
