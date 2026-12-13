@@ -197,8 +197,9 @@ class KMatrix:
     def default_theta(self) -> jnp.ndarray:
         """Initial theta from THETA_INIT: (gamma, log l, ..., log l) per kernel."""
         init = self.THETA_INIT[self.dim]
-        return jnp.concatenate([jnp.array([init[typ][0]] + [init[typ][1]] * self.dim)
-                                for typ, _, _, _ in self.kernel_list])
+        typ0 = lambda typ, a, b: "up" if (typ == "uu" and a != b) else typ
+        return jnp.concatenate([jnp.array([init[typ0(typ, a, b)][0]] + [init[typ0(typ, a, b)][1]] * self.dim)
+                                for typ, _, a, b in self.kernel_list])
 
     def theta_table(self, theta) -> str:
         """Per kernel: amplitude A = e^gamma and the length scales."""

@@ -23,8 +23,9 @@ jax.config.update("jax_enable_x64", True)
 
 
 class Posterior:
-    def __init__(self, km, verbose: bool = False):
+    def __init__(self, km, batch: int | None = 256, verbose: bool = False):
         self.km = km
+        self.batch = batch          # test points per prediction call (memory ~ batch * n_train); None = all at once
         self.verbose = verbose
         self.comps = tuple(f"u{a+1}" for a in range(km.dim))
         self.neg_log_posterior = jax.jit(self._neg_log_posterior)
@@ -40,9 +41,10 @@ class Posterior:
         km = self.km
         Lc = jnp.linalg.cholesky(km.build_K(theta))
         v = solve_triangular(Lc, km.y, lower=True)
-        jeffreys_nlp = jnp.sum(theta)
+        # jeffreys_nlp = jnp.sum(theta)
         return (0.5 * jnp.dot(v, v) + jnp.sum(jnp.log(jnp.diag(Lc)))
-                + 0.5 * km.n_train * jnp.log(2.0 * jnp.pi)) + jeffreys_nlp
+                + 0.5 * km.n_train * jnp.log(2.0 * jnp.pi))
+            # + jeffreys_nlp
 
     def loss(self, theta):
         """L = nlp / N_train."""
@@ -67,13 +69,26 @@ class Posterior:
     def _predict_mean_impl(self, theta, alpha, R_star, star):
         return self.km.build_K_star(theta, star, R_star) @ alpha
 
+    def _batched(self, fn, R_star):
+        """Apply fn to R_star in batches of self.batch rows (last batch padded -> one compiled shape)."""
+        R_star = jnp.asarray(R_star)
+        n, b = R_star.shape[0], self.batch
+        if b is None or n <= b:
+            return fn(R_star)
+        pad = (-n) % b
+        Rp = jnp.concatenate([R_star, jnp.repeat(R_star[-1:], pad, axis=0)])
+        outs = [fn(Rp[i:i + b]) for i in range(0, n + pad, b)]
+        if isinstance(outs[0], tuple):
+            return tuple(jnp.concatenate(o)[:n] for o in zip(*outs))
+        return jnp.concatenate(outs)[:n]
+
     def predict(self, theta, Lc, alpha, R_star, star: str):
         """Posterior mean and standard deviation of `star` at R_star."""
-        return self._predict(theta, Lc, alpha, R_star, star=star)
+        return self._batched(lambda R: self._predict(theta, Lc, alpha, R, star=star), R_star)
 
     def predict_mean(self, theta, alpha, R_star, star: str):
         """Posterior mean of any training kind (u_a, f_a, s, ...) at R_star."""
-        return self._predict_mean(theta, alpha, R_star, star=star)
+        return self._batched(lambda R: self._predict_mean(theta, alpha, R, star=star), R_star)
 
     def predict_u(self, theta, Lc, alpha, R_star) -> dict:
         """{"u1": (mean, std), ...} as numpy arrays."""

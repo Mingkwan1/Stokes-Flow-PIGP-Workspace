@@ -22,7 +22,7 @@ import hashlib
 import json
 from pathlib import Path
 
-OUTDIR = Path(__file__).resolve().parent / "outputs"
+OUTDIR = Path(__file__).resolve().parent / "output_1D"
 OUTDIR.mkdir(parents=True, exist_ok=True)
 CACHE_PATH = OUTDIR / "final_params.npz"
 
@@ -159,15 +159,6 @@ def build_K(theta):
             rows[i][j] = kmat(k)(R_i, R_j, theta)
             rows[j][i] = rows[i][j].T       
     return jnp.block(rows)
-
-# theta_init = jnp.array([
-#     1.0, jnp.log(0.50), jnp.log(0.30),   # u1-u1
-#    0.8, jnp.log(0.60), jnp.log(0.35),   # u1-u2  (weak cross-correlation)
-#     1.1, jnp.log(0.55), jnp.log(0.32),   # u2-u2
-#    0.0, jnp.log(0.70), jnp.log(0.40),   # u1-p
-#    0.0, jnp.log(0.65), jnp.log(0.38),   # u2-p
-#     0.7, jnp.log(0.80), jnp.log(0.45),   # p-p
-# ])
 
 theta_init = jnp.array([
     1.2, -1.2,   # u-u

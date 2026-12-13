@@ -20,13 +20,11 @@ import json
 from pathlib import Path
 
 import plotting
-import fem_stokes
+# import fem_stokes
 
 from functools import partial
 
 import matplotlib.pyplot as plt
-
-
 
 parser = argparse.ArgumentParser(description="2D Stokes flow PIGP (18 hyperparameters)")
 parser.add_argument("--fem", action="store_true",

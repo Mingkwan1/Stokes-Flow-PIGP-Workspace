@@ -61,7 +61,7 @@ class DataPrep:
             self.N_F = 750                           # random interior points
             self.F_MARGIN = 0.99
         else:
-            self.NX_WALL = 62                        # points per wall
+            self.NX_WALL = 31                        # points per wall
             self.N_PERIODIC = 15                     # inlet line, spans the full width
             self.DISK_MARGIN = 1.0
             self.N_F, self.N_COLS = 340, 20          # interior grid
@@ -119,7 +119,7 @@ class DataPrep:
 
     def inlet_points(self):
         """Periodic-condition points at x = 0; partners at x = L come from the shift operator."""
-        h = self.DISK_MARGIN * self.R0
+        h = self.R0
         if self.dim == 2:
             y = jnp.linspace(-h, h, self.N_PERIODIC)
             return jnp.stack([jnp.zeros_like(y), y], axis=-1)
