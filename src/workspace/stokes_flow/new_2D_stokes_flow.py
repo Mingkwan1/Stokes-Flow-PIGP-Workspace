@@ -1063,25 +1063,39 @@ def grid_search():
                 0.0, logl, logl,   # u2-p
                 alpha, logl, logl,   # p-p
                 ])    
-    best = (None, None, float("inf"))      # (alpha, logl, nll)
+    best = None      # (alpha, logl, nll)
     results = [] 
     for i in range(0, 16, 2):
         print(f"running for alpha = {i*0.1}")
         for j in range(-28,-4,2):
             print(f"running for logl = {j*0.1}")
             alpha, logl = i*0.1, j*0.1
-            theta = theta_grid(alpha, logl)
-            optimized_theta, _ = run_nelder_mead(theta, fun, maxiter=200, tol=1e-3)
-            nll = float(logGP(optimized_theta))
-            results.append((alpha, logl, nll))
-            if nll < best[2]:
-                best = (alpha, logl, nll)
-            logGP(theta)
+            theta_init = theta_grid(alpha, logl)
+            nll_before = float(logGP(theta_init))
+            optimized_theta, _ = run_nelder_mead(theta_init, fun, maxiter=500, tol=1e-3)
+            nll_after = float(logGP(optimized_theta))
+            run = {
+                "alpha": float(alpha),
+                "logl": float(logl),
+                "nll_before": nll_before,
+                "nll_after": nll_after,
+                "theta_before": [float(x) for x in theta_init],
+                "theta_after": [float(x) for x in optimized_theta],
+            }
+            results.append(run)
+            if best is None or nll_after < best["nll_after"]:
+                best = run
+            print(f"   nll {nll_before:.2f} -> {nll_after:.2f}   best so far: "
+                  f"alpha={best['alpha']:.1f} logl={best['logl']:.1f} nll={best['nll_after']:.2f}")
+            with open("src/workspace/stokes_flow/new_output/sin4", "w") as f:
+                json.dump({"best": best, "runs": results}, f, indent=2)
     return best, results
-# (best_alpha, best_logl, best_nll), results = grid_search()
-# print(f"best alpha={best_alpha:.2f}  logl={best_logl:.2f}  (l={float(jnp.exp(best_logl)):.3f})  nll={best_nll:.2f}")
+best, results = grid_search()
 
-# print(f"\nFinal value: {fun(final_params):.4e}")
+# with open("grid_search_results.json") as f:
+#     data = json.load(f)
+# final_params = jnp.array(data["best"]["theta_after"])
+# theta_init   = jnp.array(data["best"]["theta_before"])
 
 PARAM_BLOCKS = ["u1u1", "u1u2", "u2u2", "u1p", "u2p", "pp"]
 
@@ -1209,3 +1223,50 @@ pigp = {"u_x": (jnp.asarray(u1_mean), jnp.asarray(u1_std)),
         "u_y": (jnp.asarray(u2_mean), jnp.asarray(u2_std))}
 plotting.plot_all(ctx, pigp,fem_data)
 plt.show()
+
+def field_errors(P, F):
+    """Same metrics the plotting file prints: l2_rel, rms, max_abs, med_rel."""
+    P = np.asarray(P, dtype=np.float64)
+    F = np.asarray(F, dtype=np.float64)
+    ok = np.isfinite(P) & np.isfinite(F)
+    P, F = P[ok], F[ok]
+    d = P - F
+    with np.errstate(divide="ignore", invalid="ignore"):
+        rel = np.abs(d) / np.abs(F)
+    return {
+        "l2_rel":  float(np.linalg.norm(d) / np.linalg.norm(F)),
+        "rms":     float(np.sqrt(np.mean(d ** 2))),
+        "max_abs": float(np.max(np.abs(d))),
+        "min_abs": float(np.min(np.abs(d))),
+        "med_rel": float(np.median(rel[np.isfinite(rel)])),
+    }
+
+def save_summary(path, theta_init, theta_opt, pigp_mean, fem, **extra):
+    out = {
+        "nll_initial":     float(logGP(theta_init)),
+        "nll_optimized":   float(logGP(theta_opt)),
+        "theta_initial":   [float(x) for x in theta_init],
+        "theta_optimized": [float(x) for x in theta_opt],
+        "errors_vs_fem":   {k: field_errors(pigp_mean[k], fem[k]) for k in pigp_mean},
+        **extra,
+    }
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w") as f:
+        json.dump(out, f, indent=2)
+    for k, e in out["errors_vs_fem"].items():
+        print(f"{k}: " + "  ".join(f"{m}={v:.4g}" for m, v in e.items()))
+    print(f"NLL initial = {out['nll_initial']:.2f}   optimized = {out['nll_optimized']:.2f}")
+    print(f"[summary] wrote {path}")
+    return out
+
+# write out a txt file or json file with the error results.
+# Have a before after of logGP ?
+
+save_summary(
+    "src/workspace/stokes_flow/new_output/sin4/report.json",
+    theta_init, final_params,
+    {"u_x": u1_mean, "u_y": u2_mean},
+    {"u_x": f1,      "u_y": f2},
+    epsilon=float(ϵ), maxiter=500,        # optional notes about this run
+)
