@@ -983,14 +983,14 @@ jnp.set_printoptions(precision=3, suppress=True, linewidth=320)
 #    0.0, -1.2, -1.2,   # u2-p
 #     1.2, -1.2, -1.2,   # p-p
 # ])
-# theta_init = jnp.array([
-#     1.5, -2.1, -2.1,   # u1-u1
-#    1.5, -2.1, -2.1,   # u1-u2  
-#     1.5, -2.1, -2.1,   # u2-u2
-#    0.0, -2.1, -2.1,   # u1-p
-#    0.0, -2.1, -2.1,   # u2-p
-#     1.5, -2.1, -2.1,   # p-p
-# ])
+theta_init = jnp.array([
+    1.4, -0.8, -0.8,   # u1-u1
+   1.4, -0.8, -0.8,   # u1-u2  
+    1.4, -0.8, -0.8,   # u2-u2
+   0.0, -0.8, -0.8,   # u1-p
+   0.0, -0.8, -0.8,   # u2-p
+    1.4, -0.8, -0.8,   # p-p
+])
 
 y = jnp.concatenate([
     u_wall,
@@ -1046,9 +1046,9 @@ th, best = theta_init, float(v0)
 
 import json
 
-# final_params, _ = run_nelder_mead(th, fun, maxiter=500, tol=1e-3)
-# with open("2D_sflow_hyper_sin_new_init.json", "w", newline="") as f:
-#     json.dump([float(x) for x in final_params], f)
+final_params, _ = run_nelder_mead(th, fun, maxiter=500, tol=1e-3)
+with open("2D_sflow_hyper_sin_alpha1.4_logl-08.json", "w", newline="") as f:
+    json.dump([float(x) for x in final_params], f)
  
 # with open("2D_sflow_hyper.json") as f:
 #     final_params = jnp.array(json.load(f))
@@ -1078,8 +1078,8 @@ def grid_search():
                 best = (alpha, logl, nll)
             logGP(theta)
     return best, results
-(best_alpha, best_logl, best_nll), results = grid_search()
-print(f"best alpha={best_alpha:.2f}  logl={best_logl:.2f}  (l={float(jnp.exp(best_logl)):.3f})  nll={best_nll:.2f}")
+# (best_alpha, best_logl, best_nll), results = grid_search()
+# print(f"best alpha={best_alpha:.2f}  logl={best_logl:.2f}  (l={float(jnp.exp(best_logl)):.3f})  nll={best_nll:.2f}")
 
 # print(f"\nFinal value: {fun(final_params):.4e}")
 
@@ -1094,118 +1094,118 @@ def report_theta(theta):
         note = ""
         print(f"  {name:<6}{g:>9.3f}{log_lx:>9.3f}{log_ly:>9.3f}{note}")
 
-# report_theta(final_params)
+report_theta(final_params)
 
-# ### POsterior and plotting
-# ## Make Q and K_** matrix
+### POsterior and plotting
+## Make Q and K_** matrix
 
-# n_test_x, n_test_y = 50, 50
-# n_test = n_test_x * n_test_y
-# n_test = 2500
+n_test_x, n_test_y = 50, 50
+n_test = n_test_x * n_test_y
+n_test = 2500
 
-# # x_test, y_test = points_grid(N=n_test, n_cols=n_test_x)
-# x_test, y_test = points_grid_sin(n_test, n_cols=n_test_x)
-# u1_test = {"id":"u1", 
-#            "xcoord":x_test, 
-#            "ycoord":y_test}
-# u2_test = {"id":"u2", 
-#             "xcoord":x_test, 
-#             "ycoord":y_test}
+# x_test, y_test = points_grid(N=n_test, n_cols=n_test_x)
+x_test, y_test = points_grid_sin(n_test, n_cols=n_test_x)
+u1_test = {"id":"u1", 
+           "xcoord":x_test, 
+           "ycoord":y_test}
+u2_test = {"id":"u2", 
+            "xcoord":x_test, 
+            "ycoord":y_test}
 
-# gram = lambda f: jax.vmap(jax.vmap(f, in_axes=(None, None, 0)), in_axes=(None, 0, None))
-# pts  = lambda d: jnp.stack([d["xcoord"], d["ycoord"]], axis=1)
+gram = lambda f: jax.vmap(jax.vmap(f, in_axes=(None, None, 0)), in_axes=(None, 0, None))
+pts  = lambda d: jnp.stack([d["xcoord"], d["ycoord"]], axis=1)
 
-# def build_Q(theta):
-#     X1, X2   = pts(u1_test), pts(u2_test)
-#     # Xw1, Xw2 = pts(u1_wall), pts(u2_wall)
-#     Xw1, Xw2 = pts(u1_wall_sin), pts(u2_wall_sin)
-#     k = gram(rbf)
-#     # k_uu = jnp.block([[k(theta[0:3], X1, Xw1), k(theta[3:6], X1, Xw2)],
-#     #                   [k(theta[3:6], X2, Xw1), k(theta[6:9], X2, Xw2)]])
-#     # k_uRu = jnp.block([[build_k_u1Ru1(u1_test, u1_inlet, theta), build_k_u1Ru2(u1_test, u2_inlet, theta)],
-#     #                    [build_k_u2Ru1(u2_test, u1_inlet, theta), build_k_u2Ru2(u2_test, u2_inlet, theta)]])
-#     # k_uRp = jnp.block([[build_k_u1Rp(u1_test, p_inlet, theta)],
-#     #                    [build_k_u2Rp(u2_test, p_inlet, theta)]])
-#     # k_uf  = jnp.block([[build_k_u1f1(u1_test, f1_interior, theta), build_k_u1f2(u1_test, f2_interior, theta)],
-#     #                    [build_k_u2f1(u2_test, f1_interior, theta), build_k_u2f2(u2_test, f2_interior, theta)]])
-#     # k_us  = jnp.block([[build_k_u1s(u1_test, s_interior, theta)],
-#     #                    [build_k_u2s(u2_test, s_interior, theta)]])
-#     k_uu = jnp.block([[k(theta[0:3], X1, Xw1), k(theta[3:6], X1, Xw2)],
-#                       [k(theta[3:6], X2, Xw1), k(theta[6:9], X2, Xw2)]])
-#     k_uRu = jnp.block([[build_k_u1Ru1(u1_test, u1_inlet_sin, theta), build_k_u1Ru2(u1_test, u2_inlet_sin, theta)],
-#                        [build_k_u2Ru1(u2_test, u1_inlet_sin, theta), build_k_u2Ru2(u2_test, u2_inlet_sin, theta)]])
-#     k_uRp = jnp.block([[build_k_u1Rp(u1_test, p_inlet_sin, theta)],
-#                        [build_k_u2Rp(u2_test, p_inlet_sin, theta)]])
-#     k_uf  = jnp.block([[build_k_u1f1(u1_test, f1_interior_sin, theta), build_k_u1f2(u1_test, f2_interior_sin, theta)],
-#                        [build_k_u2f1(u2_test, f1_interior_sin, theta), build_k_u2f2(u2_test, f2_interior_sin, theta)]])
-#     k_us  = jnp.block([[build_k_u1s(u1_test, s_interior_sin, theta)],
-#                        [build_k_u2s(u2_test, s_interior_sin, theta)]])
-#     Q = jnp.block([
-#             [k_uu,  k_uRu,   k_uRp,   k_uf,   k_us ],
-#         ])
-#     return Q
+def build_Q(theta):
+    X1, X2   = pts(u1_test), pts(u2_test)
+    # Xw1, Xw2 = pts(u1_wall), pts(u2_wall)
+    Xw1, Xw2 = pts(u1_wall_sin), pts(u2_wall_sin)
+    k = gram(rbf)
+    # k_uu = jnp.block([[k(theta[0:3], X1, Xw1), k(theta[3:6], X1, Xw2)],
+    #                   [k(theta[3:6], X2, Xw1), k(theta[6:9], X2, Xw2)]])
+    # k_uRu = jnp.block([[build_k_u1Ru1(u1_test, u1_inlet, theta), build_k_u1Ru2(u1_test, u2_inlet, theta)],
+    #                    [build_k_u2Ru1(u2_test, u1_inlet, theta), build_k_u2Ru2(u2_test, u2_inlet, theta)]])
+    # k_uRp = jnp.block([[build_k_u1Rp(u1_test, p_inlet, theta)],
+    #                    [build_k_u2Rp(u2_test, p_inlet, theta)]])
+    # k_uf  = jnp.block([[build_k_u1f1(u1_test, f1_interior, theta), build_k_u1f2(u1_test, f2_interior, theta)],
+    #                    [build_k_u2f1(u2_test, f1_interior, theta), build_k_u2f2(u2_test, f2_interior, theta)]])
+    # k_us  = jnp.block([[build_k_u1s(u1_test, s_interior, theta)],
+    #                    [build_k_u2s(u2_test, s_interior, theta)]])
+    k_uu = jnp.block([[k(theta[0:3], X1, Xw1), k(theta[3:6], X1, Xw2)],
+                      [k(theta[3:6], X2, Xw1), k(theta[6:9], X2, Xw2)]])
+    k_uRu = jnp.block([[build_k_u1Ru1(u1_test, u1_inlet_sin, theta), build_k_u1Ru2(u1_test, u2_inlet_sin, theta)],
+                       [build_k_u2Ru1(u2_test, u1_inlet_sin, theta), build_k_u2Ru2(u2_test, u2_inlet_sin, theta)]])
+    k_uRp = jnp.block([[build_k_u1Rp(u1_test, p_inlet_sin, theta)],
+                       [build_k_u2Rp(u2_test, p_inlet_sin, theta)]])
+    k_uf  = jnp.block([[build_k_u1f1(u1_test, f1_interior_sin, theta), build_k_u1f2(u1_test, f2_interior_sin, theta)],
+                       [build_k_u2f1(u2_test, f1_interior_sin, theta), build_k_u2f2(u2_test, f2_interior_sin, theta)]])
+    k_us  = jnp.block([[build_k_u1s(u1_test, s_interior_sin, theta)],
+                       [build_k_u2s(u2_test, s_interior_sin, theta)]])
+    Q = jnp.block([
+            [k_uu,  k_uRu,   k_uRp,   k_uf,   k_us ],
+        ])
+    return Q
 
-# def build_K_startstar(theta):
-#     X1, X2 = pts(u1_test), pts(u2_test); k = gram(rbf)
-#     return jnp.block([[k(theta[0:3], X1, X1), k(theta[3:6], X1, X2)],
-#                       [k(theta[3:6], X2, X1), k(theta[6:9], X2, X2)]])
+def build_K_startstar(theta):
+    X1, X2 = pts(u1_test), pts(u2_test); k = gram(rbf)
+    return jnp.block([[k(theta[0:3], X1, X1), k(theta[3:6], X1, X2)],
+                      [k(theta[3:6], X2, X1), k(theta[6:9], X2, X2)]])
 
-# from jax.scipy.linalg import solve_triangular
-# def cal_posterior(final_params):
-#     noise = jnp.ones_like(y)*ϵ
-#     # K = build_K(u1_wall, u2_wall, u1_inlet, u2_inlet, f1_interior, f2_interior, s_interior, theta = final_params)
-#     K = build_K(u1_wall_sin, u2_wall_sin, u1_inlet_sin, u2_inlet_sin, f1_interior_sin, f2_interior_sin, s_interior_sin, theta = final_params)
-#     K = jnp.triu(K) + jnp.triu(K, 1).T
-#     print("min eig K:", float(jnp.linalg.eigvalsh(K).min()), " ϵ =", ϵ)
-#     Q = build_Q(theta = final_params)
-#     L     = jnp.linalg.cholesky(K + jnp.diag(noise))
-#     assert jnp.all(jnp.isfinite(L)), "Cholesky failed: K + ϵI is not positive definite"
-#     K_starstar = build_K_startstar(theta = final_params) 
-#     # α = K \ δ f = L^t \ (L | δ f)
-#     α = jnp.linalg.solve(L.transpose(), jnp.linalg.solve(L, y))
+from jax.scipy.linalg import solve_triangular
+def cal_posterior(final_params):
+    noise = jnp.ones_like(y)*ϵ
+    # K = build_K(u1_wall, u2_wall, u1_inlet, u2_inlet, f1_interior, f2_interior, s_interior, theta = final_params)
+    K = build_K(u1_wall_sin, u2_wall_sin, u1_inlet_sin, u2_inlet_sin, f1_interior_sin, f2_interior_sin, s_interior_sin, theta = final_params)
+    K = jnp.triu(K) + jnp.triu(K, 1).T
+    print("min eig K:", float(jnp.linalg.eigvalsh(K).min()), " ϵ =", ϵ)
+    Q = build_Q(theta = final_params)
+    L     = jnp.linalg.cholesky(K + jnp.diag(noise))
+    assert jnp.all(jnp.isfinite(L)), "Cholesky failed: K + ϵI is not positive definite"
+    K_starstar = build_K_startstar(theta = final_params) 
+    # α = K \ δ f = L^t \ (L | δ f)
+    α = jnp.linalg.solve(L.transpose(), jnp.linalg.solve(L, y))
     
-#     # μpost = μ(x*) + (K*)^t K \ δy(x) = μ(x*) + (K*)^t . α
-#     μpost = Q @ α
-#     # Kpost = K** - (K*)^t K | K* 
-#     #       = K** - W
-#     # W_ij  = v_i . v_j 
-#     # v_i   = (L | c_i) ; c_i the i-th column of K*, i-th row of (K*)^t
-#     V     = solve_triangular(L, Q.T, lower=True)
-#     Kpost = K_starstar - V.T @ V
-#     std  = jnp.sqrt(jnp.clip(jnp.diag(Kpost), 0.0))
-#     n = x_test.shape[0]
-#     return (μpost[:n], std[:n]), (μpost[n:], std[n:])
+    # μpost = μ(x*) + (K*)^t K \ δy(x) = μ(x*) + (K*)^t . α
+    μpost = Q @ α
+    # Kpost = K** - (K*)^t K | K* 
+    #       = K** - W
+    # W_ij  = v_i . v_j 
+    # v_i   = (L | c_i) ; c_i the i-th column of K*, i-th row of (K*)^t
+    V     = solve_triangular(L, Q.T, lower=True)
+    Kpost = K_starstar - V.T @ V
+    std  = jnp.sqrt(jnp.clip(jnp.diag(Kpost), 0.0))
+    n = x_test.shape[0]
+    return (μpost[:n], std[:n]), (μpost[n:], std[n:])
 
-# import plotting
+import plotting
 
-# (u1_mean, u1_std), (u2_mean, u2_std) = cal_posterior(final_params)
-# assert u1_mean.shape == (n_test_x * n_test_y,)
+(u1_mean, u1_std), (u2_mean, u2_std) = cal_posterior(final_params)
+assert u1_mean.shape == (n_test_x * n_test_y,)
 
-# from pathlib import Path
-# import plotting
-# import fem_stokes
-# import numpy as np
+from pathlib import Path
+import plotting
+import fem_stokes
+import numpy as np
 
-# plotting.FIELDS = plotting.FIELDS[:2]         # u_x and u_y only; p isn't computed yet
+plotting.FIELDS = plotting.FIELDS[:2]         # u_x and u_y only; p isn't computed yet
 
-# R_test = np.stack([np.asarray(x_test), np.asarray(y_test)], axis=1)   # (2500, 2), same order as XX.ravel()
+R_test = np.stack([np.asarray(x_test), np.asarray(y_test)], axis=1)   # (2500, 2), same order as XX.ravel()
 
-# f1, f2, fpres = fem_stokes.get(
-#     R_test, "src/workspace/stokes_flow/new_output/sin3/fem_reference.npz",
-#     refit=False,                       # set True after changing a, F, eta or the grid
-#     L=float(L), a=float(a), avg_width=float(W),
-#     eta=float(eta), body_force_x=float(F),
-#     nx=240, ny=64)
-# fem_data = {"u_x": f1, "u_y": f2}
+f1, f2, fpres = fem_stokes.get(
+    R_test, "src/workspace/stokes_flow/new_output/sin4/fem_reference.npz",
+    refit=False,                       # set True after changing a, F, eta or the grid
+    L=float(L), a=float(a), avg_width=float(W),
+    eta=float(eta), body_force_x=float(F),
+    nx=240, ny=64)
+fem_data = {"u_x": f1, "u_y": f2}
 
-# ctx = plotting.PlotCtx(
-#     XX=jnp.asarray(x_test).reshape(n_test_x, n_test_y), YY=jnp.asarray(y_test).reshape(n_test_x, n_test_y),
-#     NX=n_test_x, NY=n_test_y, L=L, a=a, avg_width=W,           # a=0: straight channel walls
-#     # R_wall=jnp.asarray(coord_wall), 
-#     R_wall=jnp.asarray(coord_wall_sin), 
-#     outdir=Path("src/workspace/stokes_flow/new_output/sin3"), tag="test")
+ctx = plotting.PlotCtx(
+    XX=jnp.asarray(x_test).reshape(n_test_x, n_test_y), YY=jnp.asarray(y_test).reshape(n_test_x, n_test_y),
+    NX=n_test_x, NY=n_test_y, L=L, a=a, avg_width=W,           # a=0: straight channel walls
+    # R_wall=jnp.asarray(coord_wall), 
+    R_wall=jnp.asarray(coord_wall_sin), 
+    outdir=Path("src/workspace/stokes_flow/new_output/sin4"), tag="test")
 
-# pigp = {"u_x": (jnp.asarray(u1_mean), jnp.asarray(u1_std)),
-#         "u_y": (jnp.asarray(u2_mean), jnp.asarray(u2_std))}
-# plotting.plot_all(ctx, pigp,fem_data)
-# plt.show()
+pigp = {"u_x": (jnp.asarray(u1_mean), jnp.asarray(u1_std)),
+        "u_y": (jnp.asarray(u2_mean), jnp.asarray(u2_std))}
+plotting.plot_all(ctx, pigp,fem_data)
+plt.show()
