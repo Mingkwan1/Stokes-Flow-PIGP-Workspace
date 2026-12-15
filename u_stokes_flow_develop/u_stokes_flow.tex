@@ -1,0 +1,1181 @@
+\documentclass[11pt, a4paper]{report}
+
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[style=apa]{biblatex}
+\usepackage[margin=2.5cm]{geometry} 
+\usepackage{booktabs}
+\usepackage{subcaption}
+
+\captionsetup[subfigure]{justification=centering}
+
+\newcommand{\revnote}[1]{{\color{red}\textbf{[Revision note:]} #1}}
+\newcommand{\tbd}[1]{{\color{blue}\textbf{[#1]}}}
+\newcommand{\figplaceholder}[1]{...}   % blue "Figure pending" box
+
+\addbibresource{references.bib}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning}
+% Global equation numbering (not by chapter)
+\counterwithout{equation}{chapter}
+
+% Do the same for figures and tables if you want
+\counterwithout{figure}{chapter}
+\counterwithout{table}{chapter}
+
+\def\mathbi#1{\textbf{\em #1}}
+
+\graphicspath{{../src/workspace/outputs_2D/plots/sparse/}}
+
+\title{Inferred Solution of Unsteady Stokes Flow using Physics Informed Gaussian Process}
+\author{Mingkwan RATTANASIWAMOK}
+\date{October 2026}
+\begin{document}
+\maketitle
+
+
+\pagebreak  % Preferred - allows LaTeX to adjust spacing
+
+\chapter{Introduction}
+    \section{Unsteady Stokes Flow}
+The motion of an incompressible Newtonian fluid is governed by the Navier-Stokes
+equations, obtained from the Cauchy momentum equation together with the
+incompressibility constraint \parencite{BirdStewartLightfoot2002},
+
+\vspace{0.5cm}
+\begin{equation}
+    \rho\left(\frac{\partial \boldsymbol{u}}{\partial t} + (\boldsymbol{u}\cdot\nabla)\boldsymbol{u}\right)
+    = -\nabla p + \eta{\nabla}^{2} \boldsymbol{u} + \boldsymbol{f}_{ext},
+    \qquad
+    \nabla\cdot\boldsymbol{u} = 0,
+    \label{eq:navier-stokes}
+\end{equation}
+
+\vspace{0.5cm}
+\noindent where \(\boldsymbol{u}\) is the velocity field, \(p\) the pressure, \(\rho\) the fluid
+density, \(\eta\) the dynamic viscosity, and \(\boldsymbol{f}_{ext}\) an external body force.
+The relative importance of the inertial (advective) term \((\boldsymbol{u}\cdot\nabla)\boldsymbol{u}\)
+against the viscous term \(\eta\nabla^2\boldsymbol{u}\) is measured by the Reynolds number,
+\(Re = \rho U L / \eta\), for characteristic velocity \(U\) and length scale \(L\)
+\parencite{BirdStewartLightfoot2002}. For \(Re \ll 1\), the advective term can be
+neglected, reducing \eqref{eq:navier-stokes} to the unsteady Stokes equations,
+
+\vspace{0.5cm}
+\begin{equation}
+    \rho \frac{\partial \boldsymbol{u}}{\partial t} = -\nabla p + { \eta\nabla}^{2} \boldsymbol{u} + \boldsymbol{f}_{ext},
+    \qquad
+    \nabla\cdot\boldsymbol{u} = 0.
+    \label{eq:unsteady}
+\end{equation}
+
+\vspace{0.5cm}
+
+\noindent Note that, unlike the steady Stokes flow condition commonly used to
+describe low-Reynolds-number flows \((Re \approx 0)\), the time-derivative term \(\rho\,\partial\boldsymbol{u}/\partial t\)
+is retained here, while dropping the advective nonlinearity term. Equation
+\eqref{eq:unsteady} therefore remains valid for flows driven by time-dependent
+boundary conditions or external force, which is the regime of interest in this work.
+For example, the transient start-up of pressure-driven flow, oscillatory or
+pulsatile forcing, and the low-Reynolds-number swimming or transport of
+particles in a viscous medium, where the surrounding fluid does not reach a
+steady state on the timescale of the motion of interest.
+
+\vspace{0.3cm}
+
+Physics-informed Gaussian processes (PIGP) have recently been proposed as a
+probabilistic alternative to mesh-based solvers (e.g. FEM) and neural-network-based
+solvers (e.g. PINNs) for such flow problems. \textcite{Molina2023} introduced the
+\emph{Stokesian process} (SP), in which the linearity of the steady Stokes equations \(
+    0 = -\nabla p + \eta{\nabla}^{2} \boldsymbol{u} + \boldsymbol{f}_{ext}, \qquad \nabla\cdot\boldsymbol{u} = 0,\) 
+is used to construct a Gaussian process whose covariance kernel is derived directly from the governing
+equations, rather than imposed as a soft penalty in a loss function as is done for
+PINNs. This construction guarantees that the inferred velocity and pressure fields
+satisfy the governing equations exactly at every training point, and
+provides a principled estimate of prediction uncertainty, at the cost of solving a
+purely \emph{steady} flow problem.
+
+\vspace{0.3cm}
+
+Independently, \textcite{Raissi2018} introduced \emph{numerical Gaussian processes},
+in which a Gaussian process prior is placed on the solution of a time-dependent
+partial differential equation at each time step, with the covariance kernel obtained
+by encoding a chosen time-discretization scheme (e.g. backward Euler, Runge--Kutta)
+directly into the kernel. The solution is then advanced in time by treating the
+\emph{posterior mean} at time step \(t-1\) as \emph{artificial training data} for the inference at time step \(t\), 
+avoiding any spatial mesh or discretization of the spatial differential operators.
+
+\vspace{0.3cm}
+
+This work combines aspects from these two approaches to solve the \emph{unsteady} Stokes flow
+problem of \eqref{eq:unsteady}: the spatial structure of the Gaussian process kernel
+follows the Stokesian process construction of \textcite{Molina2023}, while the
+time-marching scheme, using an implicit backward Euler discretization and artificially
+generated training data at each step, follows \textcite{Raissi2018}. The full
+derivation of the combined kernel and inference procedure is given in
+Chapter~\ref{ch:methodology}, and is applied to pressure-driven flow between parallel
+plates and through a sinusoidal channel in Chapter~\ref{ch:results}.
+
+\section{Gaussian Process Regression}
+
+Gaussian Process or GP are defined by a series of infinite value that have a 
+joint Gaussian distribution.
+A GP for function \(f(x)\), with the input locations at \(\boldsymbol{X} =[\boldsymbol{x_1},\boldsymbol{x_2},...,\boldsymbol{x_N}] \), will provide values for
+\(\boldsymbol{f(X)}=[\boldsymbol{f(x_1)},\boldsymbol{f(x_2)},...,\boldsymbol{f(x_N)}]\). The joint distribution is in the form of a multi-variate Gaussian
+
+\vspace{0.5cm}
+
+\begin{equation}
+    p(\boldsymbol{f(X)} | \boldsymbol{X},\boldsymbol{\theta},\mu(\cdot),k(\cdot,\cdot)) = 
+    \mathcal{N}\left(
+        \mu(\boldsymbol{X}),k\boldsymbol{(X,X;\theta)}
+    \right)
+\end{equation}
+
+\vspace{0.5cm}
+
+\noindent \(\mu\) and \(k\) represent the mean function and kernel function respectively
+
+\vspace{0.5cm}
+
+\begin{equation}
+    \mu(\boldsymbol{X})=\langle f(\boldsymbol{X}) \rangle \equiv \langle f \rangle (\boldsymbol{x})
+\end{equation}
+
+\vspace{0.5cm}
+
+\begin{equation}
+    k\boldsymbol(X,X;\theta)=\langle \delta f(\boldsymbol{x}) \delta f(\boldsymbol{x^{'}}) \rangle \equiv \langle \delta f\delta f (\boldsymbol{x},\boldsymbol{x^{'}}) \rangle
+\end{equation}
+
+\vspace{0.5cm}
+
+\noindent where \(\theta\) is the hyperparameter of the kernel function. The kernel function used was a square expotential kernel.
+
+\vspace{0.5cm}
+
+\begin{equation}
+    k(x,x^{'})=\exp \left( -\frac{(x-x^{'})^2}{2l^2} + \gamma\right)
+\end{equation}
+
+\vspace{0.5cm}
+
+Here, \(l\) and \(\gamma\) are the hyperparameters to the kernel function, controlling the
+length scale and amplitude of the correlations, respectively \parencite{Molina2023}.
+To capture the dimensionality of the problem, derived kernels were utilized such as
+the product kernel, to calculate the kernel function. 
+
+\vspace{0.5cm}
+
+\begin{equation}
+    k^{\times}(\boldsymbol{x},\boldsymbol{x^{'}})
+        = \exp\left(\gamma - \frac{(x-x^{'})^2}{2l_x^2} - \frac{(y-y^{'})^2}{2l_y^2}\right)
+\end{equation}
+
+\vspace{0.5cm}
+
+\noindent so that each base kernel carries three hyperparameters, \(\gamma _x, \gamma _y\).We can learn the function by inferring the value at each test positions \(X_{\star}\). For a function \(f\),
+
+\vspace{0.5cm}
+
+\begin{equation}
+    \begin{bmatrix}
+        \boldsymbol{f^{\star}} \\
+        \boldsymbol{f} \\
+    \end{bmatrix}
+        \sim
+    \mathcal{N}\left(
+        \begin{bmatrix}
+            \boldsymbol{\mu^{\star}} \\
+            \boldsymbol{\mu} \\
+        \end{bmatrix}
+        ,
+        \begin{bmatrix}
+            \boldsymbol{K_{\star \star}} & \boldsymbol{K_{\star}}\\
+            \boldsymbol{K^{T}_{\star}}  & \boldsymbol{K} \\
+        \end{bmatrix}
+    \right)
+\end{equation}
+
+\vspace{0.5cm}
+
+\noindent the distribution of \(\boldsymbol{f_{\star}}\ | \boldsymbol{f} 
+    \sim
+    \mathcal{N}\left(
+        \boldsymbol{\mu} + \boldsymbol{K_{\star}}\boldsymbol{K^{-1}}\delta \boldsymbol{f} ,  \boldsymbol{K_{\star \star}} - \boldsymbol{K_{\star}}\boldsymbol{K^{-1}}\boldsymbol{K^{T}_{\star}}
+    \right)\) 
+
+\noindent Following \textcite{Molina2023}, the kernel hyperparameters $\boldsymbol{\theta}$ are treated 
+via a maximum a posteriori (MAP) estimate rather than full Bayesian marginalization,
+
+\vspace{0.5cm}
+
+\begin{equation}
+    \boldsymbol{\theta}^\star = \arg\max_{\boldsymbol{\theta}} \left[\log p(\boldsymbol{\theta} \mid \boldsymbol{X}, f(\boldsymbol{X}), I)\right]
+\end{equation}
+
+\vspace{0.5cm}
+
+\noindent where the posterior is given by \(p(\boldsymbol{\theta}|\boldsymbol{X},f(\boldsymbol{X}),I) \propto p(f(\boldsymbol{X})|\boldsymbol{X},\boldsymbol{\theta},I)p(\boldsymbol{\theta}|I)\), 
+following the same construction as \textcite{Molina2023}. At each timestep, the optimization is carried out using a Nelder--Mead downhill simplex 
+method over 100 iterations, matching the approach of \textcite{Molina2023}. The nature of our hyperparameters, 
+and stabilization factor of the optimization method will be discussed in full details in Chapter~\ref{ch:methodology}
+
+\vspace{0.3cm}
+
+Finally, this framework is extended from an arbitrary function \(f\) to the velocity
+and pressure fields of \eqref{eq:unsteady} by exploiting the closure of Gaussian
+processes under linear operators: since the Stokes momentum balance and continuity
+equations are linear in \(\boldsymbol{u}\) and \(p\), any linear combination of their
+derivatives (e.g. \(\nabla p\), \(\nabla^2\boldsymbol{u}\), \(\nabla\cdot\boldsymbol{u}\)) is
+itself a Gaussian process, jointly correlated with \(\boldsymbol{u}\) and \(p\) through
+kernels obtained by applying the corresponding differential operators to
+\(k^\times\) \parencite{Molina2023}. This is what allows the governing equations to be
+imposed \emph{exactly} at a finite set of training points, rather than approximately
+through a loss function. The full construction, including its extension to the
+unsteady case via backward Euler time-stepping, is given in the next chapter.
+
+% ----------------------------------------------------------------------------------------------------------------------------------------------------
+\chapter{Methodology}%
+\label{ch:methodology}
+
+The challenge in solving this unsteady flow system is capturing the time propagation of velocity and pressure. 
+In this chapter, we derived a backward Euler time discretization of the unsteady Stokes equations (Section~\ref{sec:time-disc}), 
+then built a physics-informed Gaussian process kernel that encodes both this time discretization and the steady Stokes equations. 
+Section~\ref{sec:periodic-channel} goes deeper into the construction to the periodic channel-flow geometry used in this work, including
+how uncertainty from earlier time steps is propagated forward and how the kernel hyperparameters are optimized. 
+Finally, Section~\ref{sec:inference-algorithm} describes the full time-marching inference algorithm.
+
+\section{Time Discretization}%
+\label{sec:time-disc}
+
+There are several methods to capture time-stepping in the governing equations, but for the particular case considered here
+where boundary conditions are known at every time step, while only the initial velocity is known. The implicit backward Euler
+method was used. Doing so, \(u^t\) can be expressed as
+
+\begin{equation}
+    u^t = u^{t-1} + \frac{\Delta t}{\rho} \left({-\nabla p^t +  \eta{\nabla}^{2} u^t + f_{ext}}\right)
+\end{equation}
+
+\noindent Rearranging the equation yields, 
+
+\begin{equation}
+    u^t + \frac{\Delta t}{\rho} \left({\nabla p^t -  \eta{\nabla}^{2} u^t}\right)  = u^{t-1} + \frac{\Delta t}{\rho}f_{ext}
+\end{equation}
+
+\noindent Here, the \(LHS\) of the equation is defined as \({G^{t}}\) where
+
+\begin{equation}
+    {G^{t}} \equiv u^t + \frac{\Delta t}{\rho} \left({\nabla p^t -  \eta{\nabla}^{2} u^t}\right)
+    \label{eq:governing-eq}
+\end{equation}
+
+\noindent Equation\eqref{eq:governing-eq} represent the governing equation of unknown velocity and pressure at time \(t\) (\(u^t, p^t\)) 
+in relation to the previous velocity at time \(t-1\) (\(u^{t-1}\)) and time independant constant external force (\(f_{ext}\)). 
+The value of \({G^t}\) at time \(t\) can be calculated using the value of \(u^{t-1}\) and \(f_{ext}\),
+which will play a distinct role in predicitng unknown velocity at time \(t\) (\(u^t\)) from known velocity at time \(t-1\) (\(u^{t-1}\)).
+Throughout the work, we employed \(\rho\), and \(\eta\) to be equal to 1 to ease the calcuation.
+
+\section{Physics-Informed Kernel Construction}%
+\label{sec:kernel-construction}
+
+\textcite{Molina2023} developed the Stokesian process, in which the linearity of the
+steady Stokes equations is used to construct a Gaussian process kernel from the
+governing equations directly, together with the incompressibility constraint at time \(t\).
+
+\begin{equation}
+    \boldsymbol{s^t} = \nabla \cdot \boldsymbol{u^t} = 0
+    \label{eq:continuity}
+\end{equation}
+
+\noindent For a channel steady state flow problem, where the driving force is a single-axis
+pressure gradient, the velocity at the walls and the pressure at the inlet and outlet are known.
+Given training data and unknown test locations
+\(\boldsymbol{X_\star} = [\boldsymbol{x_{1,\star}},\boldsymbol{x_{2,\star}},...,\boldsymbol{x_{N,\star}}]\),
+with unknown velocity and pressure denoted \(\boldsymbol{u^\star}\) and
+\(\boldsymbol{p^\star}\), the joint Gaussian process over the unknowns and the training quantities is
+
+\begin{equation}
+    \begin{bmatrix}
+        \boldsymbol{u^{\star}} \\
+        \boldsymbol{p^{\star}} \\
+        \boldsymbol{u} \\
+        \boldsymbol{p} \\
+        \boldsymbol{{G}} \\
+        \boldsymbol{s}
+    \end{bmatrix}
+    \sim\mathcal{N}\left(0,
+    \begin{bmatrix}
+        \boldsymbol{K_{\star \star}} & \boldsymbol{Q}\\
+        \boldsymbol{Q^T} & \boldsymbol{K} \\
+    \end{bmatrix}
+    \right)
+\end{equation}
+
+\begin{equation}
+    \boldsymbol{K} = 
+    \begin{bmatrix}
+        \boldsymbol{K_{u u}} &\boldsymbol{K_{u p}}& \boldsymbol{K_{u G}}& \boldsymbol{K_{u s}} \\
+        \ & \boldsymbol{K_{p p}}& \boldsymbol{K_{p G}}& \boldsymbol{K_{p s}} \\
+        \ & & \boldsymbol{K_{G G}} & \boldsymbol{K_{G s}} \\
+        \ & & & \boldsymbol{K_{s s}} \\
+    \end{bmatrix}
+\end{equation}
+
+\noindent To infer the time propagation of the velocity, the test values are defined as velocity and pressure at time \(t\), while the training values are the known value of velocity and pressure at time \(t-1\) 
+and the governing equations of the system at time \(t\). The appropriate prior can be re-written as following.
+
+\begin{equation}
+    \begin{bmatrix}
+        \boldsymbol{u^{t}} \\
+        \boldsymbol{p^{t}} \\
+        \boldsymbol{u^{t-1}}\\
+        \boldsymbol{p^{t-1}} \\
+        \boldsymbol{G^{t}} \\
+        \boldsymbol{s^{t}}
+    \end{bmatrix}
+    \sim\mathcal{N}\left(0,
+    \begin{bmatrix}
+         \boldsymbol{K_{\star \star}} & \boldsymbol{Q}\\
+        \boldsymbol{Q^T} & \boldsymbol{K} \\
+    \end{bmatrix}
+    \right)
+    \label{eq:joint-generic}
+\end{equation}
+
+\begin{equation}
+    \boldsymbol{K} = 
+    \begin{bmatrix}
+        \boldsymbol{K_{u^{t-1}, u^{t-1}}} &\boldsymbol{K_{u^{t-1}, p^{t-1}}}& \boldsymbol{K_{u^{t-1}, G^t}}& \boldsymbol{K_{u^{t-1}, s^t}} \\
+        \ & \boldsymbol{K_{p^{t-1}, p^{t-1}}}& \boldsymbol{K_{p^{t-1}, G^t}}& \boldsymbol{K_{p^{t-1}, s^t}} \\
+        \ & & \boldsymbol{K_{G^t, G^t}} & \boldsymbol{K_{G^t, s^t}} \\
+        \ & & & \boldsymbol{K_{s^t, s^t}} \\
+    \end{bmatrix}
+    \label{eq:Ktrain-generic}
+\end{equation}
+
+\begin{equation}
+    \boldsymbol{Q} = 
+    \begin{bmatrix}
+        \boldsymbol{K_{u^{t}, u^{t-1}}} &\boldsymbol{K_{u^{t}, p^{t-1}}}& \boldsymbol{K_{u^{t}, G^{t}}}& \boldsymbol{K_{u^{t}, s^t}} \\
+        \boldsymbol{K_{p^{t}, u^{t-1}}} &\boldsymbol{K_{p^{t}, p^{t-1}}}& \boldsymbol{K_{p^{t}, G^{t}}}& \boldsymbol{K_{p^{t}, s^t}} \\
+    \end{bmatrix}
+    \label{eq:Q-generic}
+\end{equation}
+
+\begin{equation}
+    \boldsymbol{K^{\star \star}} =
+    \begin{bmatrix}
+        \boldsymbol{K_{u^{t}, u^{t}}} &\boldsymbol{K_{u^{t}, p^{t}}} \\
+        &\boldsymbol{K_{p^{t}, p^{t}}} \\
+    \end{bmatrix}
+\end{equation}
+
+\noindent where, \(s^t\) is defined as the incompressibility of velocity at time \(t\).
+
+\vspace{0.2cm}
+
+Since all of these variables are linearly related through the unsteady Stokes equation and
+continuity equations, every correlation function can instead be expressed in terms of \(d(d+1)/2\) velocity--velocity correlations \(k_{u^{t}_\alpha u^{t}_\beta}\), \(d\)
+velocity--pressure correlations \(k_{u^{t}_\alpha p^{t}}\), and a single pressure--pressure
+correlation function \(k_{p^{t}p^{t}}\), where \(d\) is the spatial dimension. For the two-dimensional flows considered here (\(d=2\)), this
+amounts to three velocity--velocity kernels (\(k_{u^{t}_x u^{t}_x}, k_{u^{t}_x u^{t}_y}, k_{u^{t}_y u^{t}_y}\)),
+two velocity--pressure kernels (\(k_{u^{t}_x p^{t}}, k_{u^{t}_y p^{t}}\)), and the single pressure--pressure
+kernel \(k_{p^{t}p^{t}}\). Note that \({G^t}\) is as a linear combination of the unknown \(u^t\) and \(p^t\), thus, we can derive the kernel function of \({G^t}\) as
+kernel function of \(u^t\) and \(p^t\). All the correlation functions are derived as follows
+
+\begin{align}
+k_{u^{t}_\alpha G^{t}_\beta} &= k_{u^{t}_\alpha u^{t}_\beta} + \Delta t \mathcal{D}'^\beta k_{u^{t}_\alpha p^{t}} - \Delta t \mathcal{L}' k_{u^{t}_\alpha u^{t}_\beta} \\
+k_{u^{t}_\alpha s^{t}} &= \mathcal{D}'^\beta k_{u^{t}_\alpha u^{t}_\beta} \\
+k_{p^{t} G^{t}_\alpha} &= k_{u^{u}_\alpha p^{t}} + \Delta t \mathcal{D}'^\alpha k_{p^{t}p^{t}} - \Delta t \mathcal{L}' k_{p^{t} u^{t}_\alpha} \\
+k_{p^{t}s^{t}} &= \mathcal{D}'^\alpha k_{p^{t} u^{t}_\alpha} \\
+\begin{split}
+k_{G^{t}\alpha G^{t}_\beta} &= k_{u^{t}_\alpha u^{t}_\beta}
+ + {\Delta t} \mathcal{D}'^\beta k_{u^{t}_\alpha p^{t}}
+ - {\Delta t} \mathcal{L} k_{u^{t}_\alpha u^{t}_\beta}
+ + {\Delta t} \mathcal{D}'^\beta k_{u^{t}_\alpha p^{t}}
+ + {\Delta t}^2 \mathcal{D}^\alpha \mathcal{D}'^\beta k_{p^{t}p^{t}} \\
+&\qquad - {\Delta t}^2 \mathcal{D}'^\beta \mathcal{L} k_{u^{t}_\alpha p^{t}}
+ - {\Delta t} \mathcal{L}' k_{u^{t}_\alpha u^{t}_\beta}
+ - {\Delta t}^2 \mathcal{D}'^\alpha \mathcal{L} k_{u^{t}_\beta p^{t}}
+ + {\Delta t}^2 \mathcal{L} \mathcal{L}' k_{u^{t}_\alpha u^{t}_\beta} 
+\end{split} \\
+k_{G^{t}\alpha s^{t}} &= \mathcal{D}^\alpha \mathcal{D}'^\beta k_{p^{t} u^{t}_\beta}
+ - \Delta t  \mathcal{L} \mathcal{D}'^\beta k_{u^{t}_\alpha u^{t}_\beta} \\
+k_{s^{t}s^{t}} &= \mathcal{D}^\alpha \mathcal{D}'^\beta k_{u^{t}_\alpha u^{t}_\beta} \\
+\end{align}
+
+\noindent where the prime symbol (') indicate that the operation should is performed on the second argument; 
+eg, \((\mathcal{D}'^{\alpha}k)({\boldsymbol{x}, \boldsymbol{y}}) = \partial_{x_\alpha} k_{\boldsymbol{x}, \boldsymbol{y}}\)
+and \((\mathcal{D}^{\alpha}k)({\boldsymbol{x}, \boldsymbol{y}}) = \partial_{y_\alpha} k_{\boldsymbol{x}, \boldsymbol{y}}\)
+\vspace{0.2cm}
+The general posterior is then
+
+\begin{equation}
+\begin{bmatrix}
+    \boldsymbol{u^{t}} \\
+    \boldsymbol{p^{t}} \\
+\end{bmatrix}
+\bigg|
+\begin{bmatrix}
+    \boldsymbol{u^{t-1}} \\
+    \boldsymbol{p^{t-1}} \\
+    \boldsymbol{{G}^{t}} \\
+    \boldsymbol{s^t} \\
+\end{bmatrix}
+\sim\mathcal{N}\left(
+    \boldsymbol{Q K^{-1}} \begin{bmatrix} \boldsymbol{u^{t-1}} \\ \boldsymbol{p^{t-1}} \\ \boldsymbol{{G}^{t}} \\ \boldsymbol{s^t} \\\end{bmatrix}, 
+    \boldsymbol{K^{\star \star}} - \boldsymbol{Q K^{-1} Q^T}
+    \right)
+    \label{eq:posterior-generic}
+\end{equation}
+
+% ---------------------------------------------------------------------------
+\section{Uncorrelated Velocity and Pressure Priors}%
+\label{sec:zero-up}
+ 
+The six base kernels above allow the prior to encode an \emph{a priori} correlation between
+the velocity and the pressure through \(k_{u^{t}_x p^{t}}\) and \(k_{u^{t}_y p^{t}}\). In this work these two
+cross-kernels are set to zero,
+ 
+\begin{equation}
+    k_{u^{t}_\alpha p^{t}}(\boldsymbol{x},\boldsymbol{x}') = k_{p^{t} u^{t}_\alpha}(\boldsymbol{x},\boldsymbol{x}') = 0,
+    \qquad \alpha \in \{x, y\},
+    \label{eq:zero-up}
+\end{equation}
+ 
+\noindent i.e.\ velocity and pressure are modelled as independent Gaussian processes \emph{before}
+any data are observed. This does not mean that velocity and pressure are physically unrelated --
+the pressure gradient drives the flow. The coupling between the two is instead supplied by the
+physics constraints: the momentum rows \(\mathcal{G}^\alpha\) contain both
+\(\mathcal{D}^\alpha p^{t}\) and \(\mathcal{L}u^{t}_\alpha\), and the continuity rows \(s^{t}\) constrain \(\boldsymbol{u^{t}}\).
+Once the GP is conditioned on these rows, the posterior velocity and pressure are correlated even
+though the prior treats them as independent. The assumption is therefore that the prior
+cross-correlation carries little information that is not already imposed by the governing equations.
+Independent priors for coupled fields are also the choice made by \textcite{Raissi2018} for
+systems of equations.
+ 
+With\eqref{eq:zero-up}, the derived kernels simplify to
+ 
+\begin{align}
+k_{u^{t}_\alpha G^{t}_\beta} &= k_{u^{t}_\alpha u^{t}_\beta} - \Delta t \mathcal{L}' k_{u^{t}_\alpha u^{t}_\beta}, \\
+k_{p^{t} G^{t}_\alpha} &= \Delta t \mathcal{D}'^\alpha k_{p^{t}p^{t}}, \\
+k_{p^{t}s^{t}} &= 0, \\
+k_{G^{t}_\alpha s^{t}} &= \mathcal{L} \mathcal{D}'^\beta k_{u^{t}_\alpha u^{t}_\beta}, \\
+\begin{split}
+k_{G^{t}_\alpha G^{t}_\beta} &= k_{u^{t}_\alpha u^{t}_\beta}
+ - \Delta t \mathcal{L} k_{u^{t}_\alpha u^{t}_\beta}
+ + \Delta t^2 \mathcal{D}^\alpha \mathcal{D}'^\beta k_{p^{t}p^{t}} \\
+&\qquad - \Delta t \mathcal{L}' k_{u^{t}_\alpha u^{t}_\beta}
+ + \Delta t^2 \mathcal{L} \mathcal{L}' k_{u^{t}_\alpha u^{t}_\beta}
+\end{split}
+\end{align}
+ 
+\noindent while \(k_{u^t_\alpha s^t}\) and \(k_{s^t s^t}\) are unchanged. Only four base kernels remain,
+\(k_{u^t_x u^t_x}\), \(k_{u^t_x u^t_y}\), \(k_{u^t_y u^t_y}\) and \(k_{p^{t}p^{t}}\), each with three hyperparameters
+\((\gamma, l_x, l_y)\), so the number of hyperparameters is reduced from 18 to 12.
+This has three practical consequences:
+\begin{enumerate}
+    \item the Nelder--Mead search runs in a 12-dimensional rather than an 18-dimensional space,
+          which matters because the number of iterations per step is limited;
+    \item roughly half of the derivative kernels that involve \(k_{u^t_\alpha p^{t}}\) no longer need to be
+          evaluated, which reduces the cost of building \(\boldsymbol{K}\);
+    \item with the velocity and pressure blocks independent, the prior over \((\boldsymbol{u^t}, p^{t})\) is a
+          valid covariance whenever the velocity block and the pressure block are valid individually,
+          which removes one way in which the joint kernel can fail to be positive semi-definite.
+\end{enumerate}
+% ---------------------------------------------------------------------------
+
+\section{Application to Periodic Channel Flow}
+\label{sec:periodic-channel}
+
+\textcite{Molina2023} have also shown that with periodic boundary conditions for the velocity u, together with a constant
+pressure difference \(\Delta p\) between the inlet \( (x=0) \) and outlet \( (x=L) \)
+
+\begin{align}
+    u^t_\alpha(x+L,y) &= u^t_\alpha(x,y) \\
+    p^t(x+L,y) &= p^t(x,y) + \Delta p.
+\end{align}
+
+\vspace{0.3cm}
+\noindent These can be expressed as \((S^1_{L} u^t_{\alpha})(0,y) = 0\) and \((S^1_{L} p^t)(0,y) = -\Delta p.\)
+For the periodic channel-flow geometry considered in this work, the training matrix denoted in 
+equations~\eqref{eq:Ktrain-generic} is adjusted as
+follows: 
+
+the field \(u^{t-1}\) is used as a training block for the inference at time \(t\) through the governing equation \(\mathcal{G}^t\) ;
+additionally, velocity periodicity
+constraint \(S^1_L\boldsymbol{u^t}\), and boundary conditions of velocity at the wall \(\boldsymbol{u^t_b}\) are added to the training blocks. 
+Here, the boundary condition of velocity at the wall is a Dirchlet boundary condition, the value of it is time invariant,
+so,\(\boldsymbol{u_b}\) will be used instead of \(\boldsymbol{u^t_b}\).
+
+The pressure \(p^{t-1}\) training data are replaced by the periodicity
+constraint \(S^1_L\boldsymbol{p^t}\).
+After substitution, the prior becomes
+
+\begin{equation}
+    \begin{bmatrix}
+        u^{t} \\
+        u_b\\
+        S^1_{L} \boldsymbol{u^t} \\
+        S^1_{L} \boldsymbol{p^t} \\
+        \mathcal{G}^{t} \\
+        s^{t}
+    \end{bmatrix}
+    \sim\mathcal{N}\left(0,
+    \begin{bmatrix}
+        \boldsymbol{K + \sigma^2 I} & \boldsymbol{Q}\\
+        \boldsymbol{Q^T} & \boldsymbol{K^{\star \star}+ \sigma_{\star \star}^2 I} \\
+    \end{bmatrix}
+    \right)
+\end{equation}
+
+\noindent where \(\boldsymbol{\sigma^2 I}\) is the uncertainty of the unknown value at time \(t\), and 
+\(\boldsymbol{\sigma_{\star \star}^2 I}\) is of the training data resepectively. Since, the value at time \(t\)
+here are noiseless boundary data, the uncertainty is zero.The posterior changes form to the following form.
+
+\begin{equation}
+    \begin{matrix}
+      \boldsymbol{u^{t}}\\
+      \boldsymbol{p^{t}}\\  
+    \end{matrix}
+    \bigg|
+    \begin{bmatrix}
+        \boldsymbol{u_b}\\
+        S^1_{L} \boldsymbol{u^t} \\
+        S^1_{L} \boldsymbol{p^t} \\
+        \boldsymbol{\mathcal{G}^{t}} \\
+        \boldsymbol{s^t}
+    \end{bmatrix}
+    \sim
+    \mathcal{N}\left(
+        \boldsymbol{Q K^{-1}} \begin{bmatrix} \boldsymbol{u_b} \\ S^1_{L} \boldsymbol{u^t} \\  S^1_{L} \boldsymbol{p^t} \\ \boldsymbol{\mathcal{G}^{t}} \\ \boldsymbol{s^t} \\\end{bmatrix}, 
+        \boldsymbol{K^{\star \star}} - \boldsymbol{Q K^{-1} Q^T}
+    \right)
+\end{equation}
+
+\section{Uncertainty propagation}%
+\label{sec:uncertainty-propagation}
+
+\noindent Following \textcite{Raissi2018}, \(\boldsymbol{\mathcal{G}^t}\) is built from the previous
+step's posterior mean, \(\boldsymbol{\mathcal{G}^t} = \boldsymbol{\mu^{t-1}} +
+\frac{\Delta t}{\rho}\boldsymbol{f_{ext}}\), rather than from an exactly known value. Its
+uncertainty is accounted for by treating the posterior variance of the previous step as
+observation noise on the \(\boldsymbol{\mathcal{G}^t}\) rows, while all other training
+rows (wall, periodicity and continuity) are noiseless:
+\begin{equation}
+    \tilde{\boldsymbol{K}} = \boldsymbol{K}
+    + \begin{bmatrix} \boldsymbol{0} & \boldsymbol{0} \\
+      \boldsymbol{0} & \operatorname{diag}\!\left(\boldsymbol{\Sigma^{t-1,t-1}}\right)
+      \end{bmatrix}
+    + \varepsilon^2 \boldsymbol{I},
+    \label{eq:K-noise}
+\end{equation}
+where the lower-right block corresponds to \(\boldsymbol{\mathcal{G}^t}\). The posterior
+at time \(t\) is then
+\begin{equation}
+    \boldsymbol{\mu^t} = \boldsymbol{Q}\tilde{\boldsymbol{K}}^{-1}\boldsymbol{y}, \qquad
+    \boldsymbol{\Sigma^{t,t}} = \boldsymbol{K^{t,t}} - \boldsymbol{Q}\tilde{\boldsymbol{K}}^{-1}\boldsymbol{Q^T},
+    \label{eq:posterior-propagated}
+\end{equation}
+with \(\boldsymbol{y} = [\boldsymbol{u_b},\ S^1_L\boldsymbol{u},\ S^1_L\tilde{\boldsymbol{p}},\
+\boldsymbol{\mathcal{G}^t},\ \boldsymbol{s^t}]^T\). Only the diagonal of
+\(\boldsymbol{\Sigma^{t-1,t-1}}\) is used. The additional correction term
+\(\boldsymbol{Q}\tilde{\boldsymbol{K}}^{-1}\boldsymbol{M}\tilde{\boldsymbol{K}}^{-1}\boldsymbol{Q^T}\)
+of \textcite{Raissi2018} is not applied, since the uncertainty of
+\(\boldsymbol{\mu^{t-1}}\) already enters through \(\tilde{\boldsymbol{K}}\).
+
+\section{Hyperparameters Optimization}%
+\label{sec:optimization}
+
+The kernel hyperparameters \(\boldsymbol{\theta}\) are
+found via a maximum a posteriori (MAP) estimation,.
+
+\begin{equation}
+    \boldsymbol{\theta}^\star = \arg\max_{\boldsymbol{\theta}} \left[\log p(\boldsymbol{\theta} \mid \boldsymbol{X}, f(\boldsymbol{X}), I)\right],
+\end{equation}
+
+\noindent where \(p(\boldsymbol{\theta}|\boldsymbol{X},f(\boldsymbol{X}),I) \propto
+p(f(\boldsymbol{X})|\boldsymbol{X},\boldsymbol{\theta},I)\,p(\boldsymbol{\theta}|I)\).
+
+We take \(p(\boldsymbol{\theta}|I)\) to be an
+independent Jeffreys prior for each hyperparameter,
+
+\begin{equation}
+    -\log p(\boldsymbol{\theta}|I) = \sum_{k} \left( \gamma_k + \log l_{x,k} + \log l_{y,k} \right) + \text{const.},
+    \qquad k \in \{u_{x}^{t} u_{x}^{t},\ u_{x}^{t}u_{y}^{t},\ u_{y}^{t}u_{y}^{t},\ p^{t}p^{t}\}.
+\end{equation}
+\vspace{0.3cm}
+
+\vspace{0.3cm}
+The initial hyperparameter values \((\gamma_1, \gamma_2, \log l) = (1.2, 0, -1.2)\)
+are taken from \textcite{Molina2023}, where \(\gamma_1\) is the initial variance scale
+for the \(u\)--\(u\) and \(p\)--\(p\) correlations, \(\gamma_2\) the initial variance
+scale for \(u\)--\(p\) correlations, and \(l\) the initial length scale, shared across
+all correlations at initialization. Unlike \textcite{Molina2023}, where \(\gamma_2 = 0\)
+is only the starting point of a full optimization run over all hyperparameters, the
+velocity--pressure amplitude of 0 does not apply here, since those kernels are removed
+(see §2.3).
+
+The 12 hyperparameters are optimized with Nelder--Mead downhill simplex method for
+100 iterations with a tolerance of \(10^{-3}\). Then, it was further optimized via L-BFGS optimization method for 100 iterations with a tolerance of \(10^{-5}\). Each fit is warm-started from the previous step's optimum. 
+A jitter term is added to the training covariance diagonal for numerical stability.
+
+\begin{equation}
+    \boldsymbol{K} \to \boldsymbol{K} + \epsilon^2\boldsymbol{I}, \qquad \epsilon = 10^{-3}.
+\end{equation}
+
+\section{Inference Algorithm}%
+\label{sec:inference-algorithm}
+
+The full time-marching inference procedure is shown in Figure~\ref{fig:flowchart}.
+The fluid starts at rest, so \(\boldsymbol{u}(t=0) = \boldsymbol{0}\) and \(\boldsymbol{\Sigma}^{0,0} = \boldsymbol{0}\).
+The training set, identical in size at every step, consists of:
+\begin{itemize}
+    \item 62 no-slip points on each wall (124 in total), used for both \(u_{b,x}\) and \(u_{b,y}\) (248 rows);
+    \item 15 points on the inlet line \(x = 0\) for each of \(S^1_L u_{x}\), \(S^1_L u_{y}\) and \(S^1_L \tilde{p}\) (45 rows);
+    \item 340 artificial points, each used for \(\mathcal{G}^{t}_{x}\) and \(\mathcal{G}^{t}_{y}\) (680 rows);
+    \item 340 continuity points \(s^{t}\) on a fixed \(20 \times 17\) grid mapped onto the channel (340 rows);
+\end{itemize}
+\noindent giving \(N = 1313\) training rows. At each step \(t = 1, \dots, N_t\):
+\begin{enumerate}
+    \item build \(\boldsymbol{y}\) with \(\mathcal{G}^{t}_{x}\) and \(\mathcal{G}^{t}_{y}\) at the current
+          artificial locations, and the noise block \(\operatorname{diag}(\boldsymbol{\Sigma}^{t-1,t-1})\);
+    \item re-fit the hyperparameters (Section~\ref{sec:optimization}) and factorize \(\boldsymbol{K}\);
+    \item predict the mean and standard deviation of \(u^{t}_{x}\), \(u^{t}_{y}\) and \(\tilde{p}^{t}\) on a
+          \(120 \times 41\) test grid, used for plots and error measures;
+    \item choose the artificial locations for the next step and evaluate the posterior mean and full
+          covariance there; these become \(\boldsymbol{\mu}^{t}\) and \(\boldsymbol{\Sigma}^{t,t}\).
+\end{enumerate}
+In step 4 the artificial locations are either resampled at every step, as 340 points
+drawn without replacement from a fixed pool of 680 locations sampled uniformly in the
+channel, or kept fixed for the whole march. Both variants are compared in
+Chapter~\ref{ch:results}.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    node distance=1.2cm and 1.5cm,
+    box/.style={rectangle, rounded corners, draw=black, thick,
+                minimum width=3.2cm, minimum height=1cm,
+                text centered, align=center},
+    io/.style={rectangle, rounded corners, draw=black, thick,
+               minimum width=2.5cm, minimum height=0.9cm,
+               text centered},
+    arrow/.style={thick, -{Stealth[length=3mm]}}
+]
+
+
+% Nodes
+\node (start) [box] {Intial Values};
+\node (init)  [box, below=of start] {Optimization using data\\at $u(0)$};
+\node (artpts)[box, below=of init] {Predicted $u(\Delta t)$, collect Artificial Points};
+\node (runart)[box, below=of artpts] {Optimization using\\ mean of artificial points};
+\node (predout)[box, below=of runart] {Predicted $u(\Delta t +\Delta t)$ Output};
+\node (output)[io, below=of predout] {Output};
+
+% Straight arrows
+\draw [arrow] (start) -- (init);
+\draw [arrow] (init) -- (artpts);
+\draw [arrow] (artpts) -- (runart);
+\draw [arrow] (runart) -- (predout);
+\draw [arrow] (predout) -- (output);
+
+% Loop-back arrow: predicted output -> artificial points (n loops)
+\draw [arrow] (predout.west) to [out=180, in=180, looseness=1.3]
+    node[midway, left, align=center] {$n$ loops} (artpts.west);
+
+\end{tikzpicture}
+\caption{Flowchart of the predictive simulation loop.}%
+\label{fig:flowchart}
+\end{figure}
+
+
+% ---------------------------------------------------------------------------
+\section{Reference Solution and Evaluation Measures}%
+\label{sec:reference}
+ 
+\paragraph{Finite-element reference.}
+The PIGP predictions are compared with a finite-element (FEM) solution of the same problem, computed with
+scikit-fem using Taylor--Hood (P2/P1) elements on a structured \(200 \times 80\) triangular mesh mapped onto the
+channel (16\,281 vertices, 32\,000 triangles). No-slip is imposed strongly on the walls, periodicity in \(x\) is
+imposed exactly by identifying the degrees of freedom at \(x=0\) and \(x=L\), and one pressure value is fixed.
+The unsteady FEM solution uses the same backward Euler scheme and the same \(\Delta t\) as the PIGP, starting from
+rest; the steady FEM solution solves the steady Stokes problem on the same mesh.
+ 
+Here, the CFL value is defined as \(CFL = \emph{Distance fluid travels} / \emph{Distance of a mesh cell}\), The CFL value is used to quantify the stability of the numerical solution.
+We derived out time step \(\Delta t\) from the CFL value, and the time step is used both in FEM simulation and PIGP inference.
+For our simulation domain of two dimensional channel, we defined \(Delta t\) as following
+
+\begin{equation}
+    CFL  =  \Delta t \left( \frac{u_{\max}}{\Delta x} + \frac{y_{\max}}{\Delta y} \right)
+    \label{eq:CFL}%
+\end{equation}
+
+Thus, 
+
+\begin{equation}
+    \Delta t \leq \Delta t_{\max} = CFL_{\max} \left( \frac{\Delta x}{u_{\max}} + \frac{\Delta y}{y_{\max}} \right)
+    \label{eq:deltaT}%
+\end{equation}
+
+\noindent where \(CFL_{\max} = 1.0\).
+
+\paragraph{Accuracy.}
+At each step, the PIGP mean on the test grid is compared with the unsteady FEM solution \emph{at the same step},
+using the mean absolute error and the relative \(L_2\) error of \(u_{x}\) and \(u_{y}\).
+ 
+\paragraph{Calibration of the uncertainty.}
+The coverage is the fraction of test points at which the PIGP error lies within the predicted 95\% band,
+\(|u_{\mathrm{PIGP}} - u_{\mathrm{FEM}}| \le 2\sigma\); a well-calibrated model gives about 95\%.
+ 
+\pagebreak
+%-------------------------------------------------------------------------------------------------------------------------
+% Results and Discussion chapters
+\chapter{Results}%
+\label{ch:results}
+
+This chapter presents the results of the inferred velocity field for pressure-driven, unsteady Stokes
+flow in two two-dimensional channels, using a time-marching physics-informed
+Gaussian process (PIGP) developed in Chapter~\ref{ch:methodology}.
+Section~\ref{sec:results-plates} considers flow between two parallel plates, for which
+a closed-form analytical solution is used for validation.
+Section~\ref{sec:results-sinusoidal} to~\ref{sec:fixed-points-comparison} considers flow through a sinusoidal channel,
+, for which a finite-element (FEM) inferred solution is instead used as the reference. 
+
+Mean absolute error (\emph{MAE}) and Mean relative error (\emph{MRE}) or mean \(L_2\) error are used to analyze the behavior of the flow.
+Since this problem is a transient problem, both errors are calculated at each individual time step before averaging over
+the time of the whole run because error evolves with time until the flow reached a steady state. 
+To avoid confusion, we denote the averaged errors as average mean absolute error (\emph{aMAE}) and average mean relative error (\emph{aMRE}).
+The same trend applied to the uncertainty \(sigma\) of the predicted velocity field.
+
+\section{Pressure-driven flow between parallel plates}%
+\label{sec:results-plates}
+
+Pressure driven flow between two stationary plates of a fluid initially at rest were set up, with a pressure
+gradient \(dp/dx\) suddenly applied at \(t=0\), the unsteady Stokes
+equations~\eqref{eq:unsteady} admit the closed-form series solution of
+\textcite[Sec.~4.3]{Munoz2012}. Writing the velocity as the sum of the steady plane
+Poiseuille profile and a decaying transient part, \(u_{x}(y,t) = u_{0}(y) + u_{e}(y,t)\), and
+specializing their result to two stationary plates (\(U=0\)) over the domain
+\(y\in[-0.5,0.5]\) used in this work (via the shift \(y'=y+0.5\in[0,1]\)), gives
+
+\begin{equation}
+    u_x(y,t) = -\frac{y'(1-y')}{2\eta}\frac{dp}{dx}
+    \;+\; \frac{1}{\eta}\frac{dp}{dx}
+    \sum_{\substack{n=1\\ n\ \mathrm{odd}}}^{\infty}
+    \frac{4}{(n\pi)^3}\, e^{-n^2\pi^2 \nu t}\sin(n\pi y'),
+    \qquad y' = y+0.5,\quad \nu = \eta/\rho,
+    \label{eq:analytical-plates}
+\end{equation}
+
+\noindent which satisfies \(u_x(y,0)=0\) and converges to the steady plane Poiseuille
+profile as \(t\to\infty\). In this work, in addition to setting\(dp/dx = -12\) and \(\eta=\rho=1\), we also set the mode \(b=1\) as it dominates all other mode,
+and \(n=100\). After calculation, the
+steady centreline velocity is \(u_x(0,t\to\infty)=1.5\). This analytical solution
+provides a direct, independent check of the PIGP solution.
+
+The simulation used a time step of \(\Delta t = 0.008\) and \(100\) time-marching steps
+from \(t=0\) to \(t=0.8\), with \(340\) artificial training points per step
+(Section~\ref{sec:inference-algorithm}). At each step, the training points were
+resampled from the set of generated test points.
+Figure~\ref{fig:evolution_ux_plates} shows the predicted \(u_x\) field at three time
+snapshots, compared against Equation~\eqref{eq:analytical-plates}.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{resource/pics/pigp_vs_analytical_plates_1008.png}
+    \caption{Predicted \(u_x\) versus analytical solution.}%
+\label{fig:evolution_ux_plates}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../src/workspace/outputs/concurrent_points_20261007/20261007_usf_0.008_100_340artificial_plates_nm_100_lbfgs_100_fresh_points_False_refit_everystep_True_eps_0.001_zeroup_True/uncertainty_2sigma_ux_ae1ee59b8e903589.png}
+    \caption{Maximum and mean predictive uncertainty \(2\sigma_{u_x}\).}%
+\label{fig:uncertainty_ux_plates}
+\end{subfigure}
+\caption{Pressure-driven flow between parallel plates
+(\(\Delta t=0.008\), 100 steps, 340 artificial points per step).
+(a)~Evolution of \(u_x\) compared against the analytical solution of
+Equation~\eqref{eq:analytical-plates}. (b)~Evolution of the predictive uncertainty.}%
+\label{fig:Results plate}
+\end{figure}    
+
+Table~\ref{tab:centreline_plates} compares the maximum velocity, located at the
+centreline, predicted by the PIGP with the analytical solution.
+
+\begin{table}[H]
+\centering
+\caption{Centreline velocity \(u_x(0,t)\): PIGP versus analytical solution
+(\(\Delta t = 0.008\), 100 steps).}%
+\label{tab:centreline_plates}
+\begin{tabular}{cccc}
+\toprule
+\(t\) & PIGP & Analytical & \emph{MRE} (\%) \\
+\midrule
+0.08 & 0.77607 & 0.79716 & 2.65 \\
+0.16 & 1.16102 & 1.18086 & 1.68 \\
+0.24 & 1.34098 & 1.35510 & 1.04 \\
+0.32 & 1.42504 & 1.43421 & 0.64 \\
+0.40 & 1.46448 & 1.47013 & 0.38 \\
+0.48 & 1.48302 & 1.48644 & 0.23 \\
+0.56 & 1.49153 & 1.49384 & 0.15 \\
+0.64 & 1.49559 & 1.49720 & 0.11 \\
+0.72 & 1.49747 & 1.49873 & 0.08 \\
+0.80 & 1.49839 & 1.49942 & 0.07 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The \emph{aMRE} is \(7.03\times10^{-3}\) throughout the march. The \emph{MRE} is largest after the first time step. 
+With an error of \(2.65\%\) at \(t=0.08\), where the transient is steepest, and decreases monotonically to \(0.07\%\) at \(t=0.8\) as the flow
+approaches steady state. The PIGP slightly underpredicts the analytical solution at
+all times. These are because of the truncation error from utilization of backward Euler time
+discretization. 
+
+Figure~\ref{fig:uncertainty_ux_plates} shows the evolution of the maximum and mean
+predictive uncertainty \(2\sigma_{u_x}\) over the domain. The uncertainty remains
+small throughout, with the maximum \(2\sigma_{u_x}\) existing between
+\(2.0\times10^{-3}\) and \(4.0\times10^{-3}\), and it grows with time as the uncertainty of
+each step is propagated into the next (Section~\ref{sec:uncertainty-propagation}), and platueing as the velocity converges. 
+The uncertainty growth curves are not smooth, because of the resampling of the artificial points at each step, which changes in trianing locations at which the uncertainty is evaluated,
+causing a sharp change in uncertianty. 
+
+These results show that the PIGP accurately reproduces the unsteady pressure-driven
+flow between parallel plates with errors dominated by the time discretization rather than by the GP inference.
+
+%--------------------------------------------
+\section{Pressure driven flow through a sinusoidal channel}%
+\label{sec:results-sinusoidal}
+
+The velocities for pressure-driven flow through a sinusoidal channel of width
+
+\begin{equation}
+    w(x) = \langle w \rangle + 2a\sin(2\pi x/L)
+\end{equation}
+
+\noindent were predicted and compared against a finite-element (FEM) reference
+solution, using both \emph{MAE} and \emph{MRE} to analyze accuracy. 
+Utilized time step was \(\Delta t = 0.008\), with \(100\) time-marching loops from
+\(t=0\), using \(340\) artificial training points per step (Section~\ref{sec:inference-algorithm}).
+Figures~\ref{fig:evolution_ux_sinusoidal} and~\ref{fig:evolution_uy_sinusoidal} show
+the predicted \(u_x\) and \(u_y\) fields at three time snapshots, compared against FEM results.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{resource/pics/evolution_ux_base.png}
+\caption{Evolution of \(u_x\) for pressure-driven flow through a sinusoidal channel,
+Conditions: \(\Delta t=0.008\), 100 loops, 340 artificial points per step from time \(t=0\) to \(t=0.32\). Top row: PIGP posterior
+mean. Middle row: FEM reference. Bottom two rows: absolute and relative error.}%
+\label{fig:evolution_ux_sinusoidal}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{resource/pics/evolution_uy_base.png}
+\caption{Evolution of \(u_y\) for pressure-driven flow through a sinusoidal channel,
+Conditions: \(\Delta t=0.008\), 100 loops, 340 artificial points per step from time \(t=0\) to \(t=0.32\). Top row: PIGP posterior
+mean. Middle row: FEM reference. Bottom two rows: absolute and relative error.}%
+\label{fig:evolution_uy_sinusoidal}
+\end{figure}
+
+Additonally, Figure~\ref{fig:profiles_sinusoidal} shows velocity profiles with its variation across the
+channel at four axial positions and three different times. The \(u_x\) profiles are taken at the
+widest (\(x = L/4 = 0.625\)) and narrowest (\(x = 3L/4 = 1.875\)) cross-sections, and
+the \(u_y\) profiles at \(x = 3L/8 = 0.9375\) and \(x = 5L/8 = 1.5625\), where the wall
+converges and the cross-stream velocity is largest. Since \(u_x\) is symmetric and
+\(u_y\) antisymmetric about the centreline, only the upper half of the channel
+(\(y \ge 0\)) is shown.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{resource/pics/profiles_base.png}
+\caption{Velocity profiles for pressure-driven flow through a sinusoidal channel.
+(Conditions: \(\Delta t=0.008\), 100 steps, 340 artificial points per step) at
+\(t = 1.04, 0.216, 0.320\). Left: \(u_x\) at \(x=0.625\) (top) and \(x=1.875\)
+(bottom). Right: \(u_y\) at \(x=0.9375\) (top) and \(x=1.5625\) (bottom). Solid lines:
+PIGP posterior mean; dashed lines: FEM reference at the same time step.}%
+\label{fig:profiles_sinusoidal}
+\end{figure}
+
+(\emph{MAE}) and (\emph{MRE}) of \(u_x\) and \(u_y\) were plotted also 
+over the whole domain at each time step, as shown in Figure~\ref{fig:errors_evolution_base}.
+From the Figure~\ref{fig:abs_error_evolution_base}, 
+we can see that the MAE increase sharply with time from around \(3.0\times10^{-4}\) at \(t=0.0\) to around \(2.0\times10^{-3}\) at \(t=0.12\). 
+Then, it starts to increase slowly and reaches around \(5.0\times10^{-3}\) for \(u_x\), and around \(1.5\times10^{-2}\) for \(u_y\) at \(t=0.3\). 
+We can try to describe the growth of the error as a converging value, which is consistent with the fact that the flow is approaching a steady state.
+From the Figure~\ref{fig:rel_error_evolution_base}, we can see that the (\emph{aMRE}) of \(u_x\) is \(7.320\times10^{-3}\), and the (\emph{aMRE}) \(u_y\) is \(6.623\times10^{-2}\). 
+The higher error is due to the complicated flow pattern with positive and negative values of \(u_y\) in the channel, which is consistent with the observation from Figure~\ref{fig:evolution_uy_sinusoidal}.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{resource/pics/mean_abs_error_base.png}
+    \caption{Change of mean absolute error of \(u_x\) and \(u_y\) with time.}%
+\label{fig:abs_error_evolution_base}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{resource/pics/mean_rel_error_base.png}
+    \caption{Change of mean relative error of \(u_x\) and \(u_y\) with time.}%
+\label{fig:rel_error_evolution_base}
+\end{subfigure}
+\caption{Mean Absolute Error and Mean Relative Error relation with time for Pressure-driven flow between parallel plates.
+Conditions: (\(\Delta t=0.008\), 100 steps, 340 artificial points per step).
+(a)~Evolution of \(u_x\) compared against the analytical solution of
+Equation~\eqref{eq:analytical-plates} (b)~Evolution of the predictive uncertainty.}%
+\label{fig:errors_evolution_base}
+\end{figure}    
+
+Furthermore,  Figure~\ref{fig:uncertainty_sinusoidal} shows the evolution of the maximum and mean uncertainty over time.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{resource/pics/uncertainty_2sigma_ux_base.png}
+    \caption{\(2\sigma_{u_x}\).}%
+    \label{fig:uncertainty_ux_sinusoidal}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{resource/pics/uncertainty_2sigma_uy_base.png}
+    \caption{\(2\sigma_{u_y}\).}%
+    \label{fig:uncertainty_uy_sinusoidal}
+\end{subfigure}
+\caption{Evolution of the maximum and mean uncertainty for the sinusoidal channel 
+(Conditions: (\(\Delta t=0.008\), 100 steps, 340 artificial points, resampled at every step)).}%
+\label{fig:uncertainty_sinusoidal}
+\end{figure}
+
+We noticed that the shape of the uncertainty evolution is similar to the absolute error evolution, which is consistent with the fact that the uncertainty is propagated from one step to the next.
+In addition, the uncertainty does not evolve smoothly. Fluctuations are present from around 
+\(t \approx 0.10\) onwards, and after \(t \approx 0.22\) the maximum
+\(2\sigma_{u_x}\) alternates between about \(6\times10^{-3}\) and
+\(1\times10^{-2}\) from one step to the next. Similarly, the evolution of uncertainty of \(u_y\) also increases sharply before plateuing to a constant level,
+ however, the fluctuation is noticebly smaller tahn that of \(u_x\). This is because 
+of the larger value of \(u_x\) compared to \(u_y\) in the channel. 
+
+These fluctuations have the same origin as those in \(\max u^x\) noted above: at every step, a new set of artificial locations
+is drawn, so the regions that are well or poorly constrained change from one step to
+the next. We will explore the effect of not resampling the artificial points in every loop in Section~\ref{sec:fixed-points-comparison}.
+
+% New section
+\section{Effect of Fixed Points}%
+\label{sec:fixed-points-comparison}
+
+The PIGP simulation of Section~\ref{sec:results-sinusoidal} was repeated under identical
+conditions (\(\Delta t = 0.008\), 100 steps, 340 artificial points per step), but with
+the artificial training points held at fixed locations. In this \emph{fixed-points}
+variant, the 340 artificial locations are drawn once at \(t=0\) from the candidate
+pool and reused at every step, so that the posterior mean and covariance at step \(t\)
+are evaluated at exactly the same locations as at step \(t-1\)
+(Section~\ref{sec:inference-algorithm}, step~4). In the \emph{resampled} condition of
+Section~\ref{sec:results-plates} and Section~\ref{sec:results-sinusoidal}, a new set of locations is drawn at every step.
+Figures~\ref{fig:evolution_u_sinusoidal_fixed} shows the resulting \(u_x\) and \(u_y\) fields prediction.
+The evolution of \emph{MRE} and \emph{MAE} are shown in Figure~\ref{fig:errors_evolution_fixed}, 
+and the evolution of the predictive uncertainty is shown in Figure~\ref{fig:uncertainty_sinusoidal_fixed}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{resource/pics/evolution_u_fixed.png}
+\caption{Evolution of \(u_x\) and \(u_y\) for pressure-driven flow through a sinusoidal channel.
+Condition: Fixed artificial points, \(\Delta t=0.008\), 100 steps, 340 artificial points from time \(t=0\) to \(t=0.32\). 
+Top row: PIGP posterior mean of \(u_x\). Bottom row: FEM reference. PIGP posterior mean of \(u_y\)}%
+\label{fig:evolution_u_sinusoidal_fixed}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{resource/pics/mean_abs_error_fixed.png}
+    \caption{\(2\sigma_{u_x}\).}%
+    \label{fig:mean_absolute_error_fixed}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{resource/pics/mean_rel_error_fixed.png}
+    \caption{\(2\sigma_{u_y}\).}%
+    \label{fig:mean_relative_error_fixed}
+\end{subfigure}
+\caption{Evolution of \emph{MAE} and \emph{MRE} of \(u_x\) and \(u_y\) for pressure-driven flow through a sinusoidal channel.
+Condition: Fixed artificial points, \(\Delta t=0.008\), 100 steps, 340 artificial points from time \(t=0\) to \(t=0.32\). 
+}%
+\label{fig:errors_evolution_fixed}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{resource/pics/uncertainty_2sigma_ux_fixed.png}
+    \caption{\(2\sigma_{u_x}\).}%
+    \label{fig:uncertainty_ux_sinusoidal_fixed}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{resource/pics/uncertainty_2sigma_uy_fixed.png}
+    \caption{\(2\sigma_{u_y}\).}%
+    \label{fig:uncertainty_uy_sinusoidal_fixed}
+\end{subfigure}
+\caption{Evolution of the maximum and mean predictive uncertainty for pressure-driven
+flow through a sinusoidal channel with fixed artificial points (\(\Delta t=0.008\),
+100 steps, 340 artificial points).}%
+\label{fig:uncertainty_sinusoidal_fixed}
+\end{figure}
+
+Comparing Figure~\ref{fig:evolution_u_sinusoidal_fixed} with the resampled case, 
+the evolution plots of \(u_x\) and \(u_y\) are similar in its flow pattern and magnitude, along with
+its evolution with time. The \emph{aMRE} and \emph{aMAE} for both \(u_x\) and \(u_y\) over the whole run is shown in Table~\ref{tab:fixed_errors}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Average mean relative error (aMRE) and average mean absolute error (aMAE) of \(u_x\) and \(u_y\) for the fixed points condition PIGP prediction.}%
+  \label{tab:fixed_errors}
+  \begin{tabular}{lcc}
+    \toprule
+    & aMAE & aMRE \\
+    \midrule
+    $u_x$ & $4.539\times10^{-3}$ & $1.040\times10^{-2}$ \\
+    $u_y$ & $2.278\times10^{-3}$ & $1.362\times10^{-1}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\noindent which is higher than that of the resampled condition. Even though, Figure~\ref{fig:errors_evolution_fixed} shows that the growth of both errors are smooth; not fluctuating like earlier condition.
+
+Similarly, for the evolution of the uncertainty, as shown in Figure~\ref{fig:uncertainty_sinusoidal_fixed},
+the uncertainty in the fixed condition grows smoothly, without the fluctuations observed in the resampled
+condition, but the mean uncertainties of $u_x$ and $u_y$ are higher than those of the resampled condition
+The errors are also higher in the fixed condition, with an aMAE of $4.539\times10^{-3}$ for $u_x$ and
+$2.278\times10^{-3}$ for $u_y$, compared withthe resampled condition (Table~\ref{tab:fixed_errors}). The smooth growth follows from how the GP posterior variance is computed: it depends only on the locations
+of the training points and on the hyperparameters, not on the observed values~\cite{rasmussen2006}.
+In the fixed condition, both are the same at every step, so the only change between steps is the propagated
+variance of the artificial data, which accumulates gradually.
+In the resampled condition, a new set of locations is drawn at every step and trained on, so the gaps between points,
+and therefore the posterior variance, change randomly from one step to the next.
+
+The higher errors and uncertainty in the fixed condition are likely because the fixed artificial points
+cover less of the channel domain than the resampled points.
+In the fixed condition, the same 340 points are used throughout the run, whereas in the resampled condition
+340 new points are drawn at each of the 100 steps, so apossibilities of up to 34{,}000 different locations inform the
+solution over the run. Resampling therefore exposes the method to a wider distribution of points inside the channel, which
+improves accuracy and reduces the posterior uncertainty.
+
+
+\pagebreak
+% TBH
+% New section
+\section{Effect of Time Step Size}%
+\label{sec:results-dt-comparison}
+
+To investigate the effect of the size of time step \(\Delta t\), the sinusoidal-channel case of
+Section~\ref{sec:results-sinusoidal} was repeated with a smaller time step,
+\(\Delta t = 0.005\) run for 160 loops, \(\Delta t = 0.002\) run for 400 loops, 
+and \(\Delta t = 0.001\) run for 800 loops; bigger time steps of \(\Delta t = 0.016\) run for 50 loops.
+totaling time equal to 0.8 for the whole run in every case, while keeping 340 artificial, with resampled point condition training points per step.
+
+The mean \emph{aMRE} and \emph{aMAE} of \(u_y\) predicted with
+different time step values over the whole run are summarized in Table~\ref{tab:dt_comparison}, which 
+shows the value of \emph{aMAE} and \emph{aMRE} decreases as time step gets smaller, 
+because the time discretization error is in first-order accurate approxiamation of time
+due to implicit backward Euler scheme is in term of \(\mathcal{O}(\Delta t)\) from the accumulation of 
+local truncation errors at every time step.
+However, once the time step gets too small (\(\Delta t \le 0.002\)),
+the error increases. This results agree with the observation by \textcite{Raissi2018}, 
+where the saturation region arises when the time-step size reduces below approximately (\(\Delta t = 0.001\)).
+According to \textcite{Raissi2018}, this behavior is beacuse of the underlying Gaussian pro
+cess regression and the finite number of spatial data points; not the time propargation scheme.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Average mean relative error (aMRE) and average mean absolute error (aMAE) of predicted \(u_y\) with different time step values.}%
+  \label{tab:dt_comparison}
+  \begin{tabular}{lcc}
+    \toprule
+    \(\Delta t\)& aMAE & aMRE \\
+    \midrule
+    $0.0160$ & $1.910\times10^{-3}$ & $8.839\times10^{-2}$ \\
+    $0.008$ & $1.448\times10^{-3}$ & $6.623\times10^{-2}$ \\
+    $0.005$ & $1.197\times10^{-3}$ & $5.460\times10^{-2}$ \\
+    $0.002$ & $1.196\times10^{-3}$ & $5.768\times10^{-2}$ \\
+    $0.001$ & $2.500\times10^{-3}$ & $1.238\times10^{-1}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+% New section
+\section{Effect of Artificial Training Data Size}%
+\label{sec:results-npoints}
+
+Additionally, to show the importance of numbers of training points in a GP, 
+the effect of the number of artificially generated training points during each loop was investigated.
+Same inference condition as Section~\ref{sec:results-sinusoidal} was repeated with \(N_{\mathrm{art}} =  130\), \(200\), and \(270\). 
+The averaged errors are summarized in Table~\ref{tab:npoints} and shown in Figure~\ref{fig:evolution_u_npoints}.
+We can see that both errors increases with less artificially generated training points. The pattern of the flow and errors are similar to the base case,
+but the magnitude of the errors are higher with less training points.
+
+
+\begin{table}[H]
+\centering
+\caption{\emph{aMAE} and \emph{aMRE} of predicted \(u_y\) with different numbers of artificial training points per
+step, \(\Delta t = 0.008\), 100 loops.}%
+\label{tab:npoints}
+  \begin{tabular}{lcc}
+    \toprule
+    Number of Training Points & aMAE & aMRE \\
+    \midrule
+    $130$ & $2.105\times10^{-3}$ & $9.567\times10^{-2}$ \\
+    $200$ & $1.975\times10^{-3}$ & $8.884\times10^{-2}$ \\
+    $270$ & $1.589\times10^{-3}$ & $7.236\times10^{-2}$ \\
+    $340$ & $1.448\times10^{-3}$ & $6.623\times10^{-2}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{resource/pics/error_uy_npoints.png}
+\caption{Evolution of \emph{MAE} and \emph{MRE} of \(u_y\) for pressure-driven flow through a sinusoidal channel with different numbers of artificial training points of 130, 200, 270, 340points.
+Condition: Resampled artificial points, \(\Delta t=0.008\), 100 steps from time \(t=0\) to \(t=0.32\). 
+Top row: Evolution of \emph{MAE} of \(u_y\). Bottom row: Evolution of \emph{MRE} of \(u_y\)}%
+\label{fig:evolution_u_npoints}
+\end{figure}
+
+%------
+\section{Inverse Problem Inference}%
+\label{sec:results-npoints}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\pagebreak
+\printbibliography
+
+\end{document}

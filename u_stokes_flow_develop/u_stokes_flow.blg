@@ -1,0 +1,21 @@
+[0] Config.pm:328> INFO - This is Biber 2.21
+[0] Config.pm:331> INFO - Logfile is 'u_stokes_flow.blg'
+[146] biber-MSWIN64:342> INFO - === 
+[204] Biber.pm:421> INFO - Reading 'u_stokes_flow.bcf'
+[435] Biber.pm:1002> INFO - Found 5 citekeys in bib section 0
+[465] Biber.pm:4487> INFO - Processing section 0
+[479] Biber.pm:4678> INFO - Looking for bibtex file 'references.bib' for section 0
+[567] bibtex.pm:1713> INFO - LaTeX decoding ...
+[580] bibtex.pm:1519> INFO - Found BibTeX data source 'references.bib'
+[691] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'normalization = NFD' with 'normalization = prenormalized'
+[691] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'variable = shifted' with 'variable = non-ignorable'
+[691] Biber.pm:4307> INFO - Sorting list 'apa/apasortcite//global/global/global' of type 'entry' with template 'apa' and locale 'en-US'
+[691] Biber.pm:4313> INFO - No sort tailoring available for locale 'en-US'
+[718] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'variable = shifted' with 'variable = non-ignorable'
+[718] UCollate.pm:68> INFO - Overriding locale 'en-US' defaults 'normalization = NFD' with 'normalization = prenormalized'
+[718] Biber.pm:4307> INFO - Sorting list 'apa/global//global/global/global' of type 'entry' with template 'apa' and locale 'en-US'
+[719] Biber.pm:4313> INFO - No sort tailoring available for locale 'en-US'
+[727] bbl.pm:676> INFO - Writing 'u_stokes_flow.bbl' with encoding 'UTF-8'
+[739] bbl.pm:779> INFO - Output to u_stokes_flow.bbl
+[739] Biber.pm:132> WARN - Duplicate entry key: 'Munoz2012' in file 'references.bib', skipping ...
+[739] Biber.pm:134> INFO - WARNINGS: 1
