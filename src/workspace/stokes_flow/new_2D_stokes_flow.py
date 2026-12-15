@@ -1093,10 +1093,10 @@ def grid_search():
     return best, results
 best, results = grid_search()
 
-with open("src/workspace/stokes_flow/new_output/sin5/grid_search_results.json") as f:
-    data = json.load(f)
-final_params = jnp.array(data["best"]["theta_after"])
-theta_init   = jnp.array(data["best"]["theta_before"])
+# with open("src/workspace/stokes_flow/new_output/sin5/grid_search_results.json") as f:
+#     data = json.load(f)
+# final_params = jnp.array(data["best"]["theta_after"])
+# theta_init   = jnp.array(data["best"]["theta_before"])
 
 PARAM_BLOCKS = ["u1u1", "u1u2", "u2u2", "u1p", "u2p", "pp"]
 
