@@ -983,13 +983,14 @@ jnp.set_printoptions(precision=3, suppress=True, linewidth=320)
 #    0.0, -1.2, -1.2,   # u2-p
 #     1.2, -1.2, -1.2,   # p-p
 # ])
+
 theta_init = jnp.array([
-    1.4, -0.8, -0.8,   # u1-u1
-   1.4, -0.8, -0.8,   # u1-u2  
-    1.4, -0.8, -0.8,   # u2-u2
-   0.0, -0.8, -0.8,   # u1-p
-   0.0, -0.8, -0.8,   # u2-p
-    1.4, -0.8, -0.8,   # p-p
+    1.2, -1.2, -1.2,   # u1-u1
+   1.2, -1.2, -1.2,   # u1-u2  
+    1.2, -1.2, -1.2,   # u2-u2
+   0.0, -1.2, -1.2,   # u1-p
+   0.0, -1.2, -1.2,   # u2-p
+    1.2, -1.2, -1.2,   # p-p
 ])
 
 y = jnp.concatenate([
@@ -1040,14 +1041,14 @@ def run_nelder_mead(init_params, fun, maxiter=500, tol=1e-3):
     res = solver.run(init_params)
     return res.params, res.state
 
-v0 = fun(theta_init)
-print(f"Initial value: {float(v0):.4e}")
-th, best = theta_init, float(v0)
+# print(f"Initial value: {float(fun(theta_init)):.4e}")
+th, best = theta_init, float(fun(theta_init))
 
 import json
 
+# To run NM on theta_init
 final_params, _ = run_nelder_mead(th, fun, maxiter=500, tol=1e-3)
-with open("2D_sflow_hyper_sin_alpha1.4_logl-08.json", "w", newline="") as f:
+with open("src/workspace/stokes_flow/new_output/hyperparams/2D_sflow_hyper_sin_alpha1.2_logl-012.json", "w", newline="") as f:
     json.dump([float(x) for x in final_params], f)
  
 # with open("2D_sflow_hyper.json") as f:
@@ -1088,12 +1089,12 @@ def grid_search():
                 best = run
             print(f"   nll {nll_before:.2f} -> {nll_after:.2f}   best so far: "
                   f"alpha={best['alpha']:.1f} logl={best['logl']:.1f} nll={best['nll_after']:.2f}")
-            with open("src/workspace/stokes_flow/new_output/sin5/grid_search_results.json", "w") as f:
+            with open("src/workspace/stokes_flow/new_output/sin_1.2_-1.2/grid_search_results.json", "w") as f:
                 json.dump({"best": best, "runs": results}, f, indent=2)
     return best, results
-best, results = grid_search()
+# best, results = grid_search()
 
-# with open("src/workspace/stokes_flow/new_output/sin5/grid_search_results.json") as f:
+# with open("src/workspace/stokes_flow/new_output/sin_1.2_-1.2/grid_search_results.json") as f:
 #     data = json.load(f)
 # final_params = jnp.array(data["best"]["theta_after"])
 # theta_init   = jnp.array(data["best"]["theta_before"])
@@ -1206,7 +1207,7 @@ plotting.FIELDS = plotting.FIELDS[:2]         # u_x and u_y only; p isn't comput
 R_test = np.stack([np.asarray(x_test), np.asarray(y_test)], axis=1)   # (2500, 2), same order as XX.ravel()
 
 f1, f2, fpres = fem_stokes.get(
-    R_test, "src/workspace/stokes_flow/new_output/sin5/fem_reference.npz",
+    R_test, "src/workspace/stokes_flow/new_output/sin_1.2_-1.2/fem_reference.npz",
     refit=False,                       # set True after changing a, F, eta or the grid
     L=float(L), a=float(a), avg_width=float(W),
     eta=float(eta), body_force_x=float(F),
@@ -1218,7 +1219,7 @@ ctx = plotting.PlotCtx(
     NX=n_test_x, NY=n_test_y, L=L, a=a, avg_width=W,           # a=0: straight channel walls
     # R_wall=jnp.asarray(coord_wall), 
     R_wall=jnp.asarray(coord_wall_sin), 
-    outdir=Path("src/workspace/stokes_flow/new_output/sin5"), tag="test")
+    outdir=Path("src/workspace/stokes_flow/new_output/sin_1.2_-1.2"), tag="test")
 
 pigp = {"u_x": (jnp.asarray(u1_mean), jnp.asarray(u1_std)),
         "u_y": (jnp.asarray(u2_mean), jnp.asarray(u2_std))}
@@ -1265,7 +1266,7 @@ def save_summary(path, theta_init, theta_opt, pigp_mean, fem, **extra):
 # Have a before after of logGP ?
 
 save_summary(
-    "src/workspace/stokes_flow/new_output/sin5/report.json",
+    "src/workspace/stokes_flow/new_output/sin_1.2_-1.2/report.json",
     theta_init, final_params,
     {"u_x": u1_mean, "u_y": u2_mean},
     {"u_x": f1,      "u_y": f2},
