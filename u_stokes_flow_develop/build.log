@@ -1,0 +1,1561 @@
+Rc files read (in order):
+  NONE
+Latexmk: This is Latexmk, John Collins, 9 March 2026. Version 4.88.
+Latexmk: applying rule 'pdflatex'...
+Rule 'pdflatex':  Reasons for rerun
+Changed files or newly in use/created:
+  u_stokes_flow.tex
+Category 'changed_user':
+  u_stokes_flow.tex
+
+------------
+Run number 1 of rule 'pdflatex'
+------------
+------------
+Running 'pdflatex  -interaction=nonstopmode -halt-on-error -recorder  "u_stokes_flow.tex"'
+------------
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex.fmt)
+ restricted \write18 enabled.
+entering extended mode
+(u_stokes_flow.tex
+LaTeX2e <2025-11-01>
+L3 programming layer <2025-12-24>
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/base\report.cls
+Document Class: report 2025/01/22 v1.4n Standard LaTeX document class
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/base\size11.clo))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\graphicx.st
+y
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\keyval.sty)
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\graphics.st
+y (C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\trig.sty)
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics-cfg\graphic
+s.cfg)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics-def\pdftex.
+def)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsmath.sty
+For additional information on amsmath, use the `?' option.
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amstext.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsgen.sty))
+ (C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsbsy.sty)
+ (C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsopn.sty)
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/frontendlayer\ti
+kz.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/basiclayer\pgf.s
+ty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgfrcs
+.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfu
+til-common.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfu
+til-latex.def)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfr
+cs.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf\pgf.revision.t
+ex)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/basiclayer\pgfco
+re.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/systemlayer\pgfs
+ys.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsys.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfk
+eys.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfk
+eyslibraryfiltered.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+f.cfg)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsys-pdftex.def
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsys-common-pdf.def)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsyssoftpath.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsysprotocol.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/xcolor\xcolor.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics-cfg\color.c
+fg)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\mathcolor.l
+tx))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+core.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmath.c
+ode.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathut
+il.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathpa
+rser.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.basic.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.trigonometric.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.random.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.comparison.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.base.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.round.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.misc.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.integerarithmetics.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathca
+lc.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfl
+oat.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfint.co
+de.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepoints.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepathconstruct.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepathusage.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corescopes.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coregraphicstate.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coretransformations.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corequick.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coreobjects.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepathprocessing.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corearrows.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coreshade.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coreimage.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coreexternal.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corelayers.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coretransparency.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepatterns.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corerdf.code.tex)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmod
+uleshapes.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmod
+uleplot.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/compatibility\pg
+fcomp-version-0-65.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/compatibility\pg
+fcomp-version-1-18.sty))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgffor
+.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgfkey
+s.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfk
+eys.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/math\pgfmath.sty
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmath.c
+ode.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgff
+or.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/
+tikz\tikz.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfl
+ibraryplothandlers.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmod
+ulematrix.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/
+tikz/libraries\tikzlibrarytopaths.code.tex)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/float\float.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\biblatex.st
+y
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pdftexcmds\pdftexc
+mds.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/infwarerr\infwarer
+r.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/iftex\iftex.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/ltxcmds\ltxcmds.st
+y))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/etoolbox\etoolbox.st
+y)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/kvoptions\kvoptions.
+sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/kvsetkeys\kvsetkeys.
+sty))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/logreq\logreq.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/logreq\logreq.def))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/base\ifthen.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/url\url.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\blx-dm.def)
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\apa.dbx
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\blx-compat.
+def)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\biblatex.de
+f)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\apa.bbx
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex/bbx\standar
+d.bbx))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\apa.cbx
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\biblatex.cf
+g)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/l3kernel\expl3.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/l3backend\l3backend-
+pdftex.def))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\blx-case-ex
+pl3.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/l3packages/xparse\xp
+arse.sty)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/geometry\geometry.st
+y (C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/iftex\ifvtex.sty
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/geometry\geometry.cf
+g))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/booktabs\booktabs.st
+y)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/caption\subcaption.s
+ty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/caption\caption.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/caption\caption3.sty
+)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/
+tikz/libraries\tikzlibraryshapes.geometric.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries/shap
+es\pgflibraryshapes.geometric.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfl
+ibraryarrows.meta.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/
+tikz/libraries\tikzlibrarypositioning.code.tex) (u_stokes_flow.aux)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/context/base/mkii\supp-pdf
+.mkii
+[Loading MPS to PDF converter (version 2006.09.02).]
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/epstopdf-pkg\epstopd
+f-base.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/00miktex\epstopdf-sy
+s.cfg))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\english
+-apa.lbx
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex/lbx\english
+.lbx)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\america
+n-apa.lbx
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex/lbx\america
+n.lbx
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex/lbx\english
+.lbx))))
+No file u_stokes_flow.bbl.
+*geometry* driver: auto-detecting
+*geometry* detected driver: pdftex
+[1{C:/Users/MIngkwan/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map}]
+Chapter 1.
+
+LaTeX Warning: Citation 'BirdStewartLightfoot2002' on page 1 undefined on input
+ line 45.
+
+
+LaTeX Warning: Citation 'BirdStewartLightfoot2002' on page 1 undefined on input
+ line 62.
+
+
+LaTeX Warning: Citation 'Molina2023' on page 1 undefined on input line 89.
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/base\omlcmr.fd)
+
+LaTeX Warning: Citation '' on page 1 undefined on input line 89.
+
+
+LaTeX Warning: Citation 'Raissi2018' on page 1 undefined on input line 101.
+
+
+LaTeX Warning: Citation '' on page 1 undefined on input line 101.
+
+[1]
+
+LaTeX Warning: Citation 'Molina2023' on page 2 undefined on input line 113.
+
+
+LaTeX Warning: Citation '' on page 2 undefined on input line 113.
+
+
+LaTeX Warning: Citation 'Raissi2018' on page 2 undefined on input line 115.
+
+
+LaTeX Warning: Citation '' on page 2 undefined on input line 115.
+
+
+LaTeX Warning: Citation 'Molina2023' on page 2 undefined on input line 165.
+
+[2]
+
+LaTeX Warning: Citation 'Molina2023' on page 3 undefined on input line 209.
+
+
+LaTeX Warning: Citation '' on page 3 undefined on input line 209.
+
+
+LaTeX Warning: Citation 'Molina2023' on page 3 undefined on input line 221.
+
+
+LaTeX Warning: Citation '' on page 3 undefined on input line 221.
+
+
+LaTeX Warning: Citation 'Molina2023' on page 3 undefined on input line 222.
+
+
+LaTeX Warning: Citation '' on page 3 undefined on input line 222.
+
+
+LaTeX Warning: Citation 'Molina2023' on page 3 undefined on input line 234.
+
+[3]
+Chapter 2.
+
+LaTeX Warning: Citation 'Molina2023' on page 4 undefined on input line 283.
+
+
+LaTeX Warning: Citation '' on page 4 undefined on input line 283.
+
+[4] [5]
+
+LaTeX Warning: Citation 'Raissi2018' on page 6 undefined on input line 456.
+
+
+LaTeX Warning: Citation '' on page 6 undefined on input line 456.
+
+[6]
+
+LaTeX Warning: Citation 'Molina2023' on page 7 undefined on input line 493.
+
+
+LaTeX Warning: Citation '' on page 7 undefined on input line 493.
+
+
+LaTeX Warning: Citation 'Raissi2018' on page 7 undefined on input line 561.
+
+
+LaTeX Warning: Citation '' on page 7 undefined on input line 561.
+
+[7]
+
+LaTeX Warning: Citation 'Raissi2018' on page 8 undefined on input line 586.
+
+
+LaTeX Warning: Citation '' on page 8 undefined on input line 586.
+
+
+LaTeX Warning: Citation 'Molina2023' on page 8 undefined on input line 613.
+
+
+LaTeX Warning: Citation '' on page 8 undefined on input line 613.
+
+
+LaTeX Warning: Citation 'Molina2023' on page 8 undefined on input line 616.
+
+
+LaTeX Warning: Citation '' on page 8 undefined on input line 616.
+
+
+Overfull \hbox (95.86707pt too wide) in paragraph at lines 612--620
+[]\OT1/cmr/m/n/10.95 The ini-tial hy-per-pa-ram-e-ter val-ues $(\OML/cmm/m/it/1
+0.95 ^^M[]; ^^M[]; [] l\OT1/cmr/m/n/10.95 ) = (1\OML/cmm/m/it/10.95 :\OT1/cmr/m
+/n/10.95 2\OML/cmm/m/it/10.95 ; \OT1/cmr/m/n/10.95 0\OML/cmm/m/it/10.95 ; \OMS/
+cmsy/m/n/10.95 ^^@\OT1/cmr/m/n/10.95 1\OML/cmm/m/it/10.95 :\OT1/cmr/m/n/10.95 2
+)$ are taken from [][],
+[8]
+Overfull \hbox (0.12263pt too wide) in paragraph at lines 643--645
+[]\OT1/cmr/m/n/10.95 build $[]$ with $\OMS/cmsy/m/n/10.95 G[]$ \OT1/cmr/m/n/10.
+95 and $\OMS/cmsy/m/n/10.95 G[]$ \OT1/cmr/m/n/10.95 at the cur-rent ar-ti-fi-ci
+al lo-ca-tions, and the noise block $[]([][])$; 
+[9] [10]
+Chapter 3.
+
+LaTeX Warning: Citation 'Munoz2012' on page 11 undefined on input line 759.
+
+
+LaTeX Warning: Citation '' on page 11 undefined on input line 759.
+
+[11] [12 <./resource/pics/pigp_vs_analytical_plates_1008.png> <../src/workspace
+/outputs/concurrent_points_20261007/20261007_usf_0.008_100_340artificial_plates
+_nm_100_lbfgs_100_fresh_points_False_refit_everystep_True_eps_0.001_zeroup_True
+/uncertainty_2sigma_ux_ae1ee59b8e903589.png>] [13 <./resource/pics/evolution_ux
+_base.png>] [14 <./resource/pics/evolution_uy_base.png>] [15 <./resource/pics/p
+rofiles_base.png>] [16 <./resource/pics/mean_abs_error_base.png> <./resource/pi
+cs/mean_rel_error_base.png> <./resource/pics/uncertainty_2sigma_ux_base.png> <.
+/resource/pics/uncertainty_2sigma_uy_base.png>] [17 <./resource/pics/evolution_
+u_fixed.png (PNG copy)> <./resource/pics/mean_abs_error_fixed.png> <./resource/
+pics/mean_rel_error_fixed.png>]
+
+LaTeX Warning: Citation 'rasmussen2006' on page 18 undefined on input line 1062
+.
+
+[18 <./resource/pics/uncertainty_2sigma_ux_fixed.png> <./resource/pics/uncertai
+nty_2sigma_uy_fixed.png>]
+
+LaTeX Warning: Reference `tab:dt_comparison' on page 19 undefined on input line
+ 1089.
+
+
+LaTeX Warning: Citation 'Raissi2018' on page 19 undefined on input line 1095.
+
+
+LaTeX Warning: Citation '' on page 19 undefined on input line 1095.
+
+
+LaTeX Warning: Citation 'Raissi2018' on page 19 undefined on input line 1097.
+
+
+LaTeX Warning: Citation '' on page 19 undefined on input line 1097.
+
+
+LaTeX Warning: Reference `tab:npoints' on page 19 undefined on input line 1125.
+
+
+
+LaTeX Warning: Reference `fig:evolution_u_npoints' on page 19 undefined on inpu
+t line 1125.
+
+[19] [20 <./resource/pics/error_uy_npoints.png>]
+
+LaTeX Warning: Empty bibliography on input line 1179.
+
+(u_stokes_flow.aux)
+
+LaTeX Warning: There were undefined references.
+
+
+LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
+
+
+Package biblatex Warning: Please (re)run Biber on the file:
+(biblatex)                u_stokes_flow
+(biblatex)                and rerun LaTeX afterwards.
+
+ )
+(see the transcript file for additional information) <C:\Users\MIngkwan\AppData
+\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\tcrm1095.pk><C:/Users/MIngkwan
+/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmbsy10.pfb><C:/U
+sers/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cmextra
+/cmbsy6.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public
+/amsfonts/cmextra/cmbsy8.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/f
+onts/type1/public/amsfonts/cm/cmbx10.pfb><C:/Users/MIngkwan/AppData/Local/Progr
+ams/MiKTeX/fonts/type1/public/amsfonts/cm/cmbx12.pfb><C:/Users/MIngkwan/AppData
+/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmbx6.pfb><C:/Users/MIngk
+wan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmbx8.pfb><C:/
+Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cme
+x10.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/ams
+fonts/cm/cmmi10.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type
+1/public/amsfonts/cm/cmmi5.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX
+/fonts/type1/public/amsfonts/cm/cmmi6.pfb><C:/Users/MIngkwan/AppData/Local/Prog
+rams/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi7.pfb><C:/Users/MIngkwan/AppData
+/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi8.pfb><C:/Users/MIngk
+wan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmib10.pfb><C
+:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cmex
+tra/cmmib6.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/pub
+lic/amsfonts/cmextra/cmmib8.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTe
+X/fonts/type1/public/amsfonts/cm/cmr10.pfb><C:/Users/MIngkwan/AppData/Local/Pro
+grams/MiKTeX/fonts/type1/public/amsfonts/cm/cmr12.pfb><C:/Users/MIngkwan/AppDat
+a/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr17.pfb><C:/Users/MIng
+kwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr6.pfb><C:/
+Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr
+8.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfo
+nts/cm/cmsy10.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/
+public/amsfonts/cm/cmsy6.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/f
+onts/type1/public/amsfonts/cm/cmsy8.pfb><C:/Users/MIngkwan/AppData/Local/Progra
+ms/MiKTeX/fonts/type1/public/amsfonts/cm/cmti10.pfb>
+Output written on u_stokes_flow.pdf (21 pages, 6380931 bytes).
+Transcript written on u_stokes_flow.log.
+Latexmk: Getting log file 'u_stokes_flow.log'
+Latexmk: Examining 'u_stokes_flow.fls'
+Latexmk: Examining 'u_stokes_flow.log'
+Latexmk: Missing bbl file 'u_stokes_flow.bbl' in following:
+ No file u_stokes_flow.bbl.
+Latexmk: References changed.
+Latexmk: Log file says output to 'u_stokes_flow.pdf'
+Latexmk: Using biber to make bibliography file(s).
+Latexmk: Bibliography file(s) from .bcf file:
+  references.bib
+Sources for biber
+  references.bib
+  u_stokes_flow.bcf
+Latexmk: applying rule 'biber u_stokes_flow'...
+Rule 'biber u_stokes_flow':  Reasons for rerun
+Changed files or newly in use/created:
+  u_stokes_flow.bcf
+Category 'no_dest':
+  biber u_stokes_flow
+
+------------
+Run number 1 of rule 'biber u_stokes_flow'
+------------
+------------
+Running 'biber  "u_stokes_flow.bcf"'
+------------
+INFO - This is Biber 2.21
+INFO - Logfile is 'u_stokes_flow.blg'
+INFO - Reading 'u_stokes_flow.bcf'
+INFO - Found 5 citekeys in bib section 0
+INFO - Processing section 0
+INFO - Looking for bibtex file 'references.bib' for section 0
+INFO - LaTeX decoding ...
+INFO - Found BibTeX data source 'references.bib'
+INFO - Overriding locale 'en-US' defaults 'normalization = NFD' with 'normalization = prenormalized'
+INFO - Overriding locale 'en-US' defaults 'variable = shifted' with 'variable = non-ignorable'
+INFO - Sorting list 'apa/apasortcite//global/global/global' of type 'entry' with template 'apa' and locale 'en-US'
+INFO - No sort tailoring available for locale 'en-US'
+INFO - Overriding locale 'en-US' defaults 'variable = shifted' with 'variable = non-ignorable'
+INFO - Overriding locale 'en-US' defaults 'normalization = NFD' with 'normalization = prenormalized'
+INFO - Sorting list 'apa/global//global/global/global' of type 'entry' with template 'apa' and locale 'en-US'
+INFO - No sort tailoring available for locale 'en-US'
+INFO - Writing 'u_stokes_flow.bbl' with encoding 'UTF-8'
+INFO - Output to u_stokes_flow.bbl
+WARN - Duplicate entry key: 'Munoz2012' in file 'references.bib', skipping ...
+INFO - WARNINGS: 1
+Biber warning: [757] Biber.pm:132> WARN - Duplicate entry key: 'Munoz2012' in file 'references.bib', skipping ...
+Latexmk: Found biber source file(s) [references.bib, u_stokes_flow.bcf]
+Latexmk: applying rule 'pdflatex'...
+Rule 'pdflatex':  Reasons for rerun
+Changed files or newly in use/created:
+  u_stokes_flow.aux
+  u_stokes_flow.bbl
+
+------------
+Run number 2 of rule 'pdflatex'
+------------
+------------
+Running 'pdflatex  -interaction=nonstopmode -halt-on-error -recorder  "u_stokes_flow.tex"'
+------------
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex.fmt)
+ restricted \write18 enabled.
+entering extended mode
+(u_stokes_flow.tex
+LaTeX2e <2025-11-01>
+L3 programming layer <2025-12-24>
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/base\report.cls
+Document Class: report 2025/01/22 v1.4n Standard LaTeX document class
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/base\size11.clo))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\graphicx.st
+y
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\keyval.sty)
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\graphics.st
+y (C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\trig.sty)
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics-cfg\graphic
+s.cfg)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics-def\pdftex.
+def)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsmath.sty
+For additional information on amsmath, use the `?' option.
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amstext.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsgen.sty))
+ (C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsbsy.sty)
+ (C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsopn.sty)
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/frontendlayer\ti
+kz.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/basiclayer\pgf.s
+ty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgfrcs
+.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfu
+til-common.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfu
+til-latex.def)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfr
+cs.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf\pgf.revision.t
+ex)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/basiclayer\pgfco
+re.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/systemlayer\pgfs
+ys.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsys.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfk
+eys.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfk
+eyslibraryfiltered.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+f.cfg)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsys-pdftex.def
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsys-common-pdf.def)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsyssoftpath.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsysprotocol.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/xcolor\xcolor.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics-cfg\color.c
+fg)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\mathcolor.l
+tx))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+core.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmath.c
+ode.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathut
+il.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathpa
+rser.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.basic.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.trigonometric.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.random.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.comparison.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.base.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.round.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.misc.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.integerarithmetics.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathca
+lc.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfl
+oat.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfint.co
+de.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepoints.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepathconstruct.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepathusage.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corescopes.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coregraphicstate.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coretransformations.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corequick.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coreobjects.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepathprocessing.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corearrows.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coreshade.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coreimage.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coreexternal.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corelayers.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coretransparency.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepatterns.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corerdf.code.tex)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmod
+uleshapes.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmod
+uleplot.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/compatibility\pg
+fcomp-version-0-65.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/compatibility\pg
+fcomp-version-1-18.sty))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgffor
+.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgfkey
+s.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfk
+eys.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/math\pgfmath.sty
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmath.c
+ode.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgff
+or.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/
+tikz\tikz.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfl
+ibraryplothandlers.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmod
+ulematrix.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/
+tikz/libraries\tikzlibrarytopaths.code.tex)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/float\float.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\biblatex.st
+y
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pdftexcmds\pdftexc
+mds.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/infwarerr\infwarer
+r.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/iftex\iftex.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/ltxcmds\ltxcmds.st
+y))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/etoolbox\etoolbox.st
+y)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/kvoptions\kvoptions.
+sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/kvsetkeys\kvsetkeys.
+sty))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/logreq\logreq.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/logreq\logreq.def))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/base\ifthen.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/url\url.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\blx-dm.def)
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\apa.dbx
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\blx-compat.
+def)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\biblatex.de
+f)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\apa.bbx
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex/bbx\standar
+d.bbx))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\apa.cbx
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\biblatex.cf
+g)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/l3kernel\expl3.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/l3backend\l3backend-
+pdftex.def))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\blx-case-ex
+pl3.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/l3packages/xparse\xp
+arse.sty)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/geometry\geometry.st
+y (C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/iftex\ifvtex.sty
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/geometry\geometry.cf
+g))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/booktabs\booktabs.st
+y)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/caption\subcaption.s
+ty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/caption\caption.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/caption\caption3.sty
+)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/
+tikz/libraries\tikzlibraryshapes.geometric.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries/shap
+es\pgflibraryshapes.geometric.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfl
+ibraryarrows.meta.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/
+tikz/libraries\tikzlibrarypositioning.code.tex) (u_stokes_flow.aux
+
+LaTeX Warning: Label `sec:results-npoints' multiply defined.
+
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/context/base/mkii\supp-pdf
+.mkii
+[Loading MPS to PDF converter (version 2006.09.02).]
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/epstopdf-pkg\epstopd
+f-base.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/00miktex\epstopdf-sy
+s.cfg))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\english
+-apa.lbx
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex/lbx\english
+.lbx)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\america
+n-apa.lbx
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex/lbx\america
+n.lbx
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex/lbx\english
+.lbx)))) (u_stokes_flow.bbl)
+*geometry* driver: auto-detecting
+*geometry* detected driver: pdftex
+[1{C:/Users/MIngkwan/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map}]
+Chapter 1.
+[1] [2] [3]
+Chapter 2.
+[4] [5] [6] [7] [8]
+Overfull \hbox (0.12263pt too wide) in paragraph at lines 643--645
+[]\OT1/cmr/m/n/10.95 build $[]$ with $\OMS/cmsy/m/n/10.95 G[]$ \OT1/cmr/m/n/10.
+95 and $\OMS/cmsy/m/n/10.95 G[]$ \OT1/cmr/m/n/10.95 at the cur-rent ar-ti-fi-ci
+al lo-ca-tions, and the noise block $[]([][])$; 
+[9] [10]
+Chapter 3.
+[11] [12 <./resource/pics/pigp_vs_analytical_plates_1008.png> <../src/workspace
+/outputs/concurrent_points_20261007/20261007_usf_0.008_100_340artificial_plates
+_nm_100_lbfgs_100_fresh_points_False_refit_everystep_True_eps_0.001_zeroup_True
+/uncertainty_2sigma_ux_ae1ee59b8e903589.png>] [13 <./resource/pics/evolution_ux
+_base.png>] [14 <./resource/pics/evolution_uy_base.png>] [15 <./resource/pics/p
+rofiles_base.png>] [16 <./resource/pics/mean_abs_error_base.png> <./resource/pi
+cs/mean_rel_error_base.png> <./resource/pics/uncertainty_2sigma_ux_base.png> <.
+/resource/pics/uncertainty_2sigma_uy_base.png>] [17 <./resource/pics/evolution_
+u_fixed.png (PNG copy)> <./resource/pics/mean_abs_error_fixed.png> <./resource/
+pics/mean_rel_error_fixed.png>] [18 <./resource/pics/uncertainty_2sigma_ux_fixe
+d.png> <./resource/pics/uncertainty_2sigma_uy_fixed.png>] [19] [20 <./resource/
+pics/error_uy_npoints.png>] [21] (u_stokes_flow.aux)
+
+LaTeX Warning: There were undefined references.
+
+
+LaTeX Warning: There were multiply-defined labels.
+
+
+Package biblatex Warning: Please rerun LaTeX.
+(biblatex)                Page breaks have changed.
+
+ )
+(see the transcript file for additional information) <C:\Users\MIngkwan\AppData
+\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\tcrm1095.pk><C:/Users/MIngkwan
+/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmbsy10.pfb><C:/U
+sers/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cmextra
+/cmbsy6.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public
+/amsfonts/cmextra/cmbsy8.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/f
+onts/type1/public/amsfonts/cm/cmbx10.pfb><C:/Users/MIngkwan/AppData/Local/Progr
+ams/MiKTeX/fonts/type1/public/amsfonts/cm/cmbx12.pfb><C:/Users/MIngkwan/AppData
+/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmbx6.pfb><C:/Users/MIngk
+wan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmbx8.pfb><C:/
+Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cme
+x10.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/ams
+fonts/cm/cmmi10.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type
+1/public/amsfonts/cm/cmmi5.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX
+/fonts/type1/public/amsfonts/cm/cmmi6.pfb><C:/Users/MIngkwan/AppData/Local/Prog
+rams/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi7.pfb><C:/Users/MIngkwan/AppData
+/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi8.pfb><C:/Users/MIngk
+wan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmib10.pfb><C
+:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cmex
+tra/cmmib6.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/pub
+lic/amsfonts/cmextra/cmmib8.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTe
+X/fonts/type1/public/amsfonts/cm/cmr10.pfb><C:/Users/MIngkwan/AppData/Local/Pro
+grams/MiKTeX/fonts/type1/public/amsfonts/cm/cmr12.pfb><C:/Users/MIngkwan/AppDat
+a/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr17.pfb><C:/Users/MIng
+kwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr6.pfb><C:/
+Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr
+8.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfo
+nts/cm/cmsy10.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/
+public/amsfonts/cm/cmsy6.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/f
+onts/type1/public/amsfonts/cm/cmsy8.pfb><C:/Users/MIngkwan/AppData/Local/Progra
+ms/MiKTeX/fonts/type1/public/amsfonts/cm/cmti10.pfb>
+Output written on u_stokes_flow.pdf (22 pages, 6381075 bytes).
+Transcript written on u_stokes_flow.log.
+Latexmk: Getting log file 'u_stokes_flow.log'
+Latexmk: Examining 'u_stokes_flow.fls'
+Latexmk: Examining 'u_stokes_flow.log'
+Latexmk: Found input bbl file 'u_stokes_flow.bbl'
+Latexmk: Log file says output to 'u_stokes_flow.pdf'
+Latexmk: Using biber to make bibliography file(s).
+Latexmk: Bibliography file(s) from .bcf file:
+  references.bib
+Sources for biber
+  references.bib
+  u_stokes_flow.bcf
+Latexmk: applying rule 'biber u_stokes_flow'...
+Rule 'biber u_stokes_flow':  Reasons for rerun
+Changed files or newly in use/created:
+  u_stokes_flow.bcf
+
+------------
+Run number 2 of rule 'biber u_stokes_flow'
+------------
+------------
+Running 'biber  "u_stokes_flow.bcf"'
+------------
+INFO - This is Biber 2.21
+INFO - Logfile is 'u_stokes_flow.blg'
+INFO - Reading 'u_stokes_flow.bcf'
+INFO - Found 5 citekeys in bib section 0
+INFO - Processing section 0
+INFO - Looking for bibtex file 'references.bib' for section 0
+INFO - LaTeX decoding ...
+INFO - Found BibTeX data source 'references.bib'
+INFO - Overriding locale 'en-US' defaults 'normalization = NFD' with 'normalization = prenormalized'
+INFO - Overriding locale 'en-US' defaults 'variable = shifted' with 'variable = non-ignorable'
+INFO - Sorting list 'apa/apasortcite//global/global/global' of type 'entry' with template 'apa' and locale 'en-US'
+INFO - No sort tailoring available for locale 'en-US'
+INFO - Overriding locale 'en-US' defaults 'variable = shifted' with 'variable = non-ignorable'
+INFO - Overriding locale 'en-US' defaults 'normalization = NFD' with 'normalization = prenormalized'
+INFO - Sorting list 'apa/global//global/global/global' of type 'entry' with template 'apa' and locale 'en-US'
+INFO - No sort tailoring available for locale 'en-US'
+INFO - Writing 'u_stokes_flow.bbl' with encoding 'UTF-8'
+INFO - Output to u_stokes_flow.bbl
+WARN - Duplicate entry key: 'Munoz2012' in file 'references.bib', skipping ...
+INFO - WARNINGS: 1
+Biber warning: [739] Biber.pm:132> WARN - Duplicate entry key: 'Munoz2012' in file 'references.bib', skipping ...
+Latexmk: Found biber source file(s) [references.bib, u_stokes_flow.bcf]
+Latexmk: applying rule 'pdflatex'...
+Rule 'pdflatex':  Reasons for rerun
+Changed files or newly in use/created:
+  u_stokes_flow.aux
+  u_stokes_flow.run.xml
+
+------------
+Run number 3 of rule 'pdflatex'
+------------
+------------
+Running 'pdflatex  -interaction=nonstopmode -halt-on-error -recorder  "u_stokes_flow.tex"'
+------------
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex.fmt)
+ restricted \write18 enabled.
+entering extended mode
+(u_stokes_flow.tex
+LaTeX2e <2025-11-01>
+L3 programming layer <2025-12-24>
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/base\report.cls
+Document Class: report 2025/01/22 v1.4n Standard LaTeX document class
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/base\size11.clo))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\graphicx.st
+y
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\keyval.sty)
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\graphics.st
+y (C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\trig.sty)
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics-cfg\graphic
+s.cfg)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics-def\pdftex.
+def)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsmath.sty
+For additional information on amsmath, use the `?' option.
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amstext.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsgen.sty))
+ (C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsbsy.sty)
+ (C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsopn.sty)
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/frontendlayer\ti
+kz.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/basiclayer\pgf.s
+ty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgfrcs
+.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfu
+til-common.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfu
+til-latex.def)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfr
+cs.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf\pgf.revision.t
+ex)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/basiclayer\pgfco
+re.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/systemlayer\pgfs
+ys.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsys.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfk
+eys.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfk
+eyslibraryfiltered.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+f.cfg)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsys-pdftex.def
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsys-common-pdf.def)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsyssoftpath.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsysprotocol.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/xcolor\xcolor.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics-cfg\color.c
+fg)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\mathcolor.l
+tx))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+core.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmath.c
+ode.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathut
+il.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathpa
+rser.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.basic.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.trigonometric.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.random.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.comparison.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.base.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.round.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.misc.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.integerarithmetics.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathca
+lc.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfl
+oat.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfint.co
+de.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepoints.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepathconstruct.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepathusage.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corescopes.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coregraphicstate.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coretransformations.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corequick.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coreobjects.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepathprocessing.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corearrows.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coreshade.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coreimage.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coreexternal.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corelayers.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coretransparency.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepatterns.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corerdf.code.tex)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmod
+uleshapes.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmod
+uleplot.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/compatibility\pg
+fcomp-version-0-65.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/compatibility\pg
+fcomp-version-1-18.sty))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgffor
+.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgfkey
+s.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfk
+eys.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/math\pgfmath.sty
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmath.c
+ode.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgff
+or.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/
+tikz\tikz.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfl
+ibraryplothandlers.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmod
+ulematrix.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/
+tikz/libraries\tikzlibrarytopaths.code.tex)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/float\float.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\biblatex.st
+y
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pdftexcmds\pdftexc
+mds.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/infwarerr\infwarer
+r.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/iftex\iftex.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/ltxcmds\ltxcmds.st
+y))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/etoolbox\etoolbox.st
+y)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/kvoptions\kvoptions.
+sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/kvsetkeys\kvsetkeys.
+sty))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/logreq\logreq.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/logreq\logreq.def))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/base\ifthen.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/url\url.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\blx-dm.def)
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\apa.dbx
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\blx-compat.
+def)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\biblatex.de
+f)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\apa.bbx
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex/bbx\standar
+d.bbx))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\apa.cbx
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\biblatex.cf
+g)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/l3kernel\expl3.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/l3backend\l3backend-
+pdftex.def))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\blx-case-ex
+pl3.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/l3packages/xparse\xp
+arse.sty)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/geometry\geometry.st
+y (C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/iftex\ifvtex.sty
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/geometry\geometry.cf
+g))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/booktabs\booktabs.st
+y)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/caption\subcaption.s
+ty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/caption\caption.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/caption\caption3.sty
+)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/
+tikz/libraries\tikzlibraryshapes.geometric.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries/shap
+es\pgflibraryshapes.geometric.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfl
+ibraryarrows.meta.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/
+tikz/libraries\tikzlibrarypositioning.code.tex) (u_stokes_flow.aux
+
+LaTeX Warning: Label `sec:results-npoints' multiply defined.
+
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/context/base/mkii\supp-pdf
+.mkii
+[Loading MPS to PDF converter (version 2006.09.02).]
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/epstopdf-pkg\epstopd
+f-base.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/00miktex\epstopdf-sy
+s.cfg))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\english
+-apa.lbx
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex/lbx\english
+.lbx)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\america
+n-apa.lbx
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex/lbx\america
+n.lbx
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex/lbx\english
+.lbx)))) (u_stokes_flow.bbl)
+*geometry* driver: auto-detecting
+*geometry* detected driver: pdftex
+[1{C:/Users/MIngkwan/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map}]
+Chapter 1.
+[1] [2] [3]
+Chapter 2.
+[4] [5] [6] [7] [8]
+Overfull \hbox (0.12263pt too wide) in paragraph at lines 643--645
+[]\OT1/cmr/m/n/10.95 build $[]$ with $\OMS/cmsy/m/n/10.95 G[]$ \OT1/cmr/m/n/10.
+95 and $\OMS/cmsy/m/n/10.95 G[]$ \OT1/cmr/m/n/10.95 at the cur-rent ar-ti-fi-ci
+al lo-ca-tions, and the noise block $[]([][])$; 
+[9] [10]
+Chapter 3.
+[11] [12 <./resource/pics/pigp_vs_analytical_plates_1008.png> <../src/workspace
+/outputs/concurrent_points_20261007/20261007_usf_0.008_100_340artificial_plates
+_nm_100_lbfgs_100_fresh_points_False_refit_everystep_True_eps_0.001_zeroup_True
+/uncertainty_2sigma_ux_ae1ee59b8e903589.png>] [13 <./resource/pics/evolution_ux
+_base.png>] [14 <./resource/pics/evolution_uy_base.png>] [15 <./resource/pics/p
+rofiles_base.png>] [16 <./resource/pics/mean_abs_error_base.png> <./resource/pi
+cs/mean_rel_error_base.png> <./resource/pics/uncertainty_2sigma_ux_base.png> <.
+/resource/pics/uncertainty_2sigma_uy_base.png>] [17 <./resource/pics/evolution_
+u_fixed.png (PNG copy)> <./resource/pics/mean_abs_error_fixed.png> <./resource/
+pics/mean_rel_error_fixed.png>] [18 <./resource/pics/uncertainty_2sigma_ux_fixe
+d.png> <./resource/pics/uncertainty_2sigma_uy_fixed.png>] [19] [20 <./resource/
+pics/error_uy_npoints.png>] [21] (u_stokes_flow.aux)
+
+LaTeX Warning: There were multiply-defined labels.
+
+ )
+(see the transcript file for additional information) <C:\Users\MIngkwan\AppData
+\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\tcrm1095.pk><C:/Users/MIngkwan
+/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmbsy10.pfb><C:/U
+sers/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cmextra
+/cmbsy6.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public
+/amsfonts/cmextra/cmbsy8.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/f
+onts/type1/public/amsfonts/cm/cmbx10.pfb><C:/Users/MIngkwan/AppData/Local/Progr
+ams/MiKTeX/fonts/type1/public/amsfonts/cm/cmbx12.pfb><C:/Users/MIngkwan/AppData
+/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmbx6.pfb><C:/Users/MIngk
+wan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmbx8.pfb><C:/
+Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cme
+x10.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/ams
+fonts/cm/cmmi10.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type
+1/public/amsfonts/cm/cmmi5.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX
+/fonts/type1/public/amsfonts/cm/cmmi6.pfb><C:/Users/MIngkwan/AppData/Local/Prog
+rams/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi7.pfb><C:/Users/MIngkwan/AppData
+/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi8.pfb><C:/Users/MIngk
+wan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmib10.pfb><C
+:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cmex
+tra/cmmib6.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/pub
+lic/amsfonts/cmextra/cmmib8.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTe
+X/fonts/type1/public/amsfonts/cm/cmr10.pfb><C:/Users/MIngkwan/AppData/Local/Pro
+grams/MiKTeX/fonts/type1/public/amsfonts/cm/cmr12.pfb><C:/Users/MIngkwan/AppDat
+a/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr17.pfb><C:/Users/MIng
+kwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr6.pfb><C:/
+Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr
+8.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfo
+nts/cm/cmsy10.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/
+public/amsfonts/cm/cmsy6.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/f
+onts/type1/public/amsfonts/cm/cmsy8.pfb><C:/Users/MIngkwan/AppData/Local/Progra
+ms/MiKTeX/fonts/type1/public/amsfonts/cm/cmti10.pfb>
+Output written on u_stokes_flow.pdf (22 pages, 6381075 bytes).
+Transcript written on u_stokes_flow.log.
+Latexmk: Getting log file 'u_stokes_flow.log'
+Latexmk: Examining 'u_stokes_flow.fls'
+Latexmk: Examining 'u_stokes_flow.log'
+Latexmk: Found input bbl file 'u_stokes_flow.bbl'
+Latexmk: Log file says output to 'u_stokes_flow.pdf'
+Latexmk: Using biber to make bibliography file(s).
+Latexmk: Bibliography file(s) from .bcf file:
+  references.bib
+Sources for biber
+  references.bib
+  u_stokes_flow.bcf
+Latexmk: applying rule 'pdflatex'...
+Rule 'pdflatex':  Reasons for rerun
+Changed files or newly in use/created:
+  u_stokes_flow.run.xml
+
+------------
+Run number 4 of rule 'pdflatex'
+------------
+------------
+Running 'pdflatex  -interaction=nonstopmode -halt-on-error -recorder  "u_stokes_flow.tex"'
+------------
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex.fmt)
+ restricted \write18 enabled.
+entering extended mode
+(u_stokes_flow.tex
+LaTeX2e <2025-11-01>
+L3 programming layer <2025-12-24>
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/base\report.cls
+Document Class: report 2025/01/22 v1.4n Standard LaTeX document class
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/base\size11.clo))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\graphicx.st
+y
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\keyval.sty)
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\graphics.st
+y (C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\trig.sty)
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics-cfg\graphic
+s.cfg)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics-def\pdftex.
+def)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsmath.sty
+For additional information on amsmath, use the `?' option.
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amstext.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsgen.sty))
+ (C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsbsy.sty)
+ (C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsopn.sty)
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/frontendlayer\ti
+kz.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/basiclayer\pgf.s
+ty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgfrcs
+.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfu
+til-common.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfu
+til-latex.def)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfr
+cs.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf\pgf.revision.t
+ex)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/basiclayer\pgfco
+re.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/systemlayer\pgfs
+ys.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsys.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfk
+eys.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfk
+eyslibraryfiltered.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+f.cfg)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsys-pdftex.def
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsys-common-pdf.def)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsyssoftpath.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pg
+fsysprotocol.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/xcolor\xcolor.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics-cfg\color.c
+fg)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/graphics\mathcolor.l
+tx))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+core.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmath.c
+ode.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathut
+il.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathpa
+rser.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.basic.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.trigonometric.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.random.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.comparison.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.base.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.round.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.misc.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfu
+nctions.integerarithmetics.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathca
+lc.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfl
+oat.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfint.co
+de.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepoints.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepathconstruct.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepathusage.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corescopes.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coregraphicstate.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coretransformations.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corequick.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coreobjects.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepathprocessing.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corearrows.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coreshade.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coreimage.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coreexternal.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corelayers.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+coretransparency.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corepatterns.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgf
+corerdf.code.tex)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmod
+uleshapes.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmod
+uleplot.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/compatibility\pg
+fcomp-version-0-65.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/compatibility\pg
+fcomp-version-1-18.sty))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgffor
+.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgfkey
+s.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfk
+eys.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/pgf/math\pgfmath.sty
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmath.c
+ode.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgff
+or.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/
+tikz\tikz.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfl
+ibraryplothandlers.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmod
+ulematrix.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/
+tikz/libraries\tikzlibrarytopaths.code.tex)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/float\float.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\biblatex.st
+y
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pdftexcmds\pdftexc
+mds.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/infwarerr\infwarer
+r.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/iftex\iftex.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/ltxcmds\ltxcmds.st
+y))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/etoolbox\etoolbox.st
+y)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/kvoptions\kvoptions.
+sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/kvsetkeys\kvsetkeys.
+sty))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/logreq\logreq.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/logreq\logreq.def))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/base\ifthen.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/url\url.sty)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\blx-dm.def)
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\apa.dbx
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\blx-compat.
+def)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\biblatex.de
+f)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\apa.bbx
+
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex/bbx\standar
+d.bbx))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\apa.cbx
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\biblatex.cf
+g)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/l3kernel\expl3.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/l3backend\l3backend-
+pdftex.def))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex\blx-case-ex
+pl3.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/l3packages/xparse\xp
+arse.sty)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/geometry\geometry.st
+y (C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/iftex\ifvtex.sty
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/geometry\geometry.cf
+g))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/booktabs\booktabs.st
+y)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/caption\subcaption.s
+ty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/caption\caption.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/caption\caption3.sty
+)))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/
+tikz/libraries\tikzlibraryshapes.geometric.code.tex
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries/shap
+es\pgflibraryshapes.geometric.code.tex))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfl
+ibraryarrows.meta.code.tex)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/
+tikz/libraries\tikzlibrarypositioning.code.tex) (u_stokes_flow.aux
+
+LaTeX Warning: Label `sec:results-npoints' multiply defined.
+
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/context/base/mkii\supp-pdf
+.mkii
+[Loading MPS to PDF converter (version 2006.09.02).]
+)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/epstopdf-pkg\epstopd
+f-base.sty
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/00miktex\epstopdf-sy
+s.cfg))
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\english
+-apa.lbx
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex/lbx\english
+.lbx)
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex-apa\america
+n-apa.lbx
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex/lbx\america
+n.lbx
+(C:\Users\MIngkwan\AppData\Local\Programs\MiKTeX\tex/latex/biblatex/lbx\english
+.lbx)))) (u_stokes_flow.bbl)
+*geometry* driver: auto-detecting
+*geometry* detected driver: pdftex
+[1{C:/Users/MIngkwan/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map}]
+Chapter 1.
+[1] [2] [3]
+Chapter 2.
+[4] [5] [6] [7] [8]
+Overfull \hbox (0.12263pt too wide) in paragraph at lines 643--645
+[]\OT1/cmr/m/n/10.95 build $[]$ with $\OMS/cmsy/m/n/10.95 G[]$ \OT1/cmr/m/n/10.
+95 and $\OMS/cmsy/m/n/10.95 G[]$ \OT1/cmr/m/n/10.95 at the cur-rent ar-ti-fi-ci
+al lo-ca-tions, and the noise block $[]([][])$; 
+[9] [10]
+Chapter 3.
+[11] [12 <./resource/pics/pigp_vs_analytical_plates_1008.png> <../src/workspace
+/outputs/concurrent_points_20261007/20261007_usf_0.008_100_340artificial_plates
+_nm_100_lbfgs_100_fresh_points_False_refit_everystep_True_eps_0.001_zeroup_True
+/uncertainty_2sigma_ux_ae1ee59b8e903589.png>] [13 <./resource/pics/evolution_ux
+_base.png>] [14 <./resource/pics/evolution_uy_base.png>] [15 <./resource/pics/p
+rofiles_base.png>] [16 <./resource/pics/mean_abs_error_base.png> <./resource/pi
+cs/mean_rel_error_base.png> <./resource/pics/uncertainty_2sigma_ux_base.png> <.
+/resource/pics/uncertainty_2sigma_uy_base.png>] [17 <./resource/pics/evolution_
+u_fixed.png (PNG copy)> <./resource/pics/mean_abs_error_fixed.png> <./resource/
+pics/mean_rel_error_fixed.png>] [18 <./resource/pics/uncertainty_2sigma_ux_fixe
+d.png> <./resource/pics/uncertainty_2sigma_uy_fixed.png>] [19] [20 <./resource/
+pics/error_uy_npoints.png>] [21] (u_stokes_flow.aux)
+
+LaTeX Warning: There were multiply-defined labels.
+
+ )
+(see the transcript file for additional information) <C:\Users\MIngkwan\AppData
+\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\tcrm1095.pk><C:/Users/MIngkwan
+/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmbsy10.pfb><C:/U
+sers/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cmextra
+/cmbsy6.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public
+/amsfonts/cmextra/cmbsy8.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/f
+onts/type1/public/amsfonts/cm/cmbx10.pfb><C:/Users/MIngkwan/AppData/Local/Progr
+ams/MiKTeX/fonts/type1/public/amsfonts/cm/cmbx12.pfb><C:/Users/MIngkwan/AppData
+/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmbx6.pfb><C:/Users/MIngk
+wan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmbx8.pfb><C:/
+Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cme
+x10.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/ams
+fonts/cm/cmmi10.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type
+1/public/amsfonts/cm/cmmi5.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX
+/fonts/type1/public/amsfonts/cm/cmmi6.pfb><C:/Users/MIngkwan/AppData/Local/Prog
+rams/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi7.pfb><C:/Users/MIngkwan/AppData
+/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi8.pfb><C:/Users/MIngk
+wan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmib10.pfb><C
+:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cmex
+tra/cmmib6.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/pub
+lic/amsfonts/cmextra/cmmib8.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTe
+X/fonts/type1/public/amsfonts/cm/cmr10.pfb><C:/Users/MIngkwan/AppData/Local/Pro
+grams/MiKTeX/fonts/type1/public/amsfonts/cm/cmr12.pfb><C:/Users/MIngkwan/AppDat
+a/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr17.pfb><C:/Users/MIng
+kwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr6.pfb><C:/
+Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr
+8.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfo
+nts/cm/cmsy10.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/fonts/type1/
+public/amsfonts/cm/cmsy6.pfb><C:/Users/MIngkwan/AppData/Local/Programs/MiKTeX/f
+onts/type1/public/amsfonts/cm/cmsy8.pfb><C:/Users/MIngkwan/AppData/Local/Progra
+ms/MiKTeX/fonts/type1/public/amsfonts/cm/cmti10.pfb>
+Output written on u_stokes_flow.pdf (22 pages, 6381075 bytes).
+Transcript written on u_stokes_flow.log.
+Latexmk: Getting log file 'u_stokes_flow.log'
+Latexmk: Examining 'u_stokes_flow.fls'
+Latexmk: Examining 'u_stokes_flow.log'
+Latexmk: Found input bbl file 'u_stokes_flow.bbl'
+Latexmk: Log file says output to 'u_stokes_flow.pdf'
+Latexmk: Using biber to make bibliography file(s).
+Latexmk: Bibliography file(s) from .bcf file:
+  references.bib
+Sources for biber
+  references.bib
+  u_stokes_flow.bcf
+Latexmk: Summary of warnings from last run of *latex:
+  Latex found 1 multiply defined reference(s)
+Latexmk: ====Problematic refs and citations with line #s in .tex file:
+  Label `sec:results-npoints' multiply defined
+Latexmk: All targets (u_stokes_flow.pdf) are up-to-date
+

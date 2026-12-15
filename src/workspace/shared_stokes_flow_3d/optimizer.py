@@ -6,8 +6,8 @@ Methods
                 prints L and |grad L| every print_every iterations, the diagnose line every
                 diag_every iterations, stops when |grad L| < grad_tol twice in a row,
                 raises if L is not finite, returns the LAST theta.
-    "nm_lbfgs"  Nelder–Mead (scipy, gradient-free, as in Molina et al. 2023) to get close,
-                then L-BFGS (optax.lbfgs with zoom line search), same printing/stopping rules.
+    "nm"        Nelder–Mead (scipy, gradient-free, as in Molina et al. 2023), prints L every
+                print_every iterations and the diagnose line every diag_every iterations.
 
 fun      : theta (1D array) -> scalar L. Must be JAX-traceable (jit + grad).
            In the pipeline: Posterior.loss (negative log posterior / N).
@@ -17,11 +17,11 @@ verbose  : adds a settings summary, per-iteration time and step size, theta at e
 
 Standalone (checks the optimizers on the Rosenbrock function, minimum at theta = 1):
     python optimizer.py --method adam -v
-    python optimizer.py --method nm_lbfgs -v
+    python optimizer.py --method nm -v
 
 From main.py (the command-line options are defined here, in add_args):
     Optimizer.add_args(parser)
-    opt = Optimizer.from_args(args, dim, verbose=args.verbose)    # 2D: nm_lbfgs only
+    opt = Optimizer.from_args(args, dim, verbose=args.verbose)    # 2D: nm only
     res = opt.run(post.loss, theta0, diagnose=..., cache_dir=out, meta={...})
 
 Cache (cache_dir given):
@@ -50,10 +50,13 @@ import scipy.optimize
 jax.config.update("jax_enable_x64", True)
 
 DEFAULTS = dict(adam_lr=1e-3, adam_iter=10000, grad_tol=0.1, print_every=25, diag_every=100,
-                nm_maxiter=500, nm_xatol=1e-4, nm_fatol=1e-4, nm_step=0.5,
-                lbfgs_maxiter=100, lbfgs_memory=10)
+                nm_maxiter=500, nm_xatol=1e-4, nm_fatol=1e-4, nm_step=0.05,
+                theta_bound=0.0)
 CLI_KEYS = ("adam_iter", "adam_lr", "grad_tol", "print_every", "diag_every",
-            "nm_maxiter", "lbfgs_maxiter")
+            "nm_maxiter", "nm_step", "theta_bound")
+CLI_HELP = {"theta_bound": "Keep every theta in [-B, B] (0 = no bound).",
+            "nm_step": "Nelder-Mead starting simplex: theta0 + nm_step along each axis "
+                       "(0 = scipy default: 5%% of each nonzero entry, 0.00025 for zeros)."}
 
 
 @dataclass
@@ -69,7 +72,7 @@ class OptResult:
 
 
 class Optimizer:
-    METHODS = ("adam", "nm_lbfgs")
+    METHODS = ("adam", "nm")
     CACHE_NPZ, CACHE_JSON = "optimization.npz", "optimization.json"
 
     def __init__(self, method: str = "adam", verbose: bool = False,
@@ -78,7 +81,7 @@ class Optimizer:
                  grad_tol: float = DEFAULTS["grad_tol"],
                  nm_maxiter: int = DEFAULTS["nm_maxiter"], nm_xatol: float = DEFAULTS["nm_xatol"],
                  nm_fatol: float = DEFAULTS["nm_fatol"], nm_step: float = DEFAULTS["nm_step"],
-                 lbfgs_maxiter: int = DEFAULTS["lbfgs_maxiter"], lbfgs_memory: int = DEFAULTS["lbfgs_memory"]):
+                 theta_bound: float = DEFAULTS["theta_bound"]):
         if method not in self.METHODS:
             raise ValueError(f"Unknown method {method!r}. Choose from {self.METHODS}.")
         self.method = method
@@ -88,8 +91,12 @@ class Optimizer:
         self.diag_every = int(diag_every)          # 0 = never
         self.grad_tol = grad_tol
         self.nm_maxiter, self.nm_xatol, self.nm_fatol = nm_maxiter, nm_xatol, nm_fatol
-        self.nm_step = nm_step      # initial simplex size (scipy's default is 0.00025 for zero entries)
-        self.lbfgs_maxiter, self.lbfgs_memory = lbfgs_maxiter, lbfgs_memory
+        self.nm_step = nm_step      # 0 = scipy's default simplex
+        self.theta_bound = float(theta_bound)      # > 0: keep every theta in [-bound, bound]
+
+    def _clip(self, theta):
+        b = self.theta_bound
+        return jnp.clip(theta, -b, b) if b > 0 else theta
 
     # ------------------------------------------------------------------ #
     # Command line
@@ -99,15 +106,16 @@ class Optimizer:
         """Add the optimizer options to a parser (main.py calls this)."""
         g = parser.add_argument_group("optimizer")
         g.add_argument("--method", choices=Optimizer.METHODS, default=None,
-                       help="Default: adam for 3D, nm_lbfgs for 2D (2D runs nm_lbfgs only).")
+                       help="Default: adam for 3D, nm for 2D (2D runs Nelder-Mead only).")
         for k in CLI_KEYS:
-            g.add_argument("--" + k.replace("_", "-"), type=type(DEFAULTS[k]), default=DEFAULTS[k])
+            g.add_argument("--" + k.replace("_", "-"), type=type(DEFAULTS[k]), default=DEFAULTS[k],
+                           help=CLI_HELP.get(k))
 
     @classmethod
     def from_args(cls, args, dim: int, verbose: bool = False) -> "Optimizer":
-        method = args.method or ("nm_lbfgs" if dim == 2 else "adam")
-        if dim == 2 and method != "nm_lbfgs":
-            raise ValueError("2D runs use Nelder-Mead + L-BFGS only: drop --method or use --method nm_lbfgs.")
+        method = args.method or ("nm" if dim == 2 else "adam")
+        if dim == 2 and method != "nm":
+            raise ValueError("2D runs use Nelder-Mead only: drop --method or use --method nm.")
         return cls(method=method, verbose=verbose, **{k: getattr(args, k) for k in CLI_KEYS})
 
     # ------------------------------------------------------------------ #
@@ -127,7 +135,10 @@ class Optimizer:
 
         res = self._optimize(fun, theta0, diagnose)
         if cache_dir is not None:
-            self._save(res, cache_dir, config)
+            if np.isfinite(res.value) and bool(jnp.all(jnp.isfinite(res.theta))):
+                self._save(res, cache_dir, config)
+            else:
+                self._print("[Optimizer] WARNING: result is not finite, not saved to the cache.")
         return res
 
     def _optimize(self, fun, theta0, diagnose) -> OptResult:
@@ -138,11 +149,7 @@ class Optimizer:
         if self.method == "adam":
             theta, n_iter, L, message = self.adam(fun, theta0, diagnose)
         else:
-            theta, n1, L, m1 = self.nelder_mead(fun, theta0, diagnose)
-            n2, m2 = 0, "skipped (lbfgs_maxiter = 0)"
-            if self.lbfgs_maxiter > 0:
-                theta, n2, L, m2 = self.lbfgs(fun, theta, diagnose)
-            n_iter, message = n1 + n2, f"NM: {m1} | L-BFGS: {m2}"
+            theta, n_iter, L, message = self.nelder_mead(fun, theta0, diagnose)
         res = OptResult(theta=theta, value=L, method=self.method, n_iter=n_iter,
                         message=message, time=time.time() - t0, history=self._hist)
         if self.verbose:
@@ -170,6 +177,7 @@ class Optimizer:
         for it in range(1, self.adam_iter + 1):
             t_it, theta_before = time.time(), theta
             theta, state, L, gnorm, step_norm = step(theta, state)   # L, |grad L| before this update
+            theta = self._clip(theta)
             L, gnorm = float(L), float(gnorm)
             if not np.isfinite(L):
                 raise RuntimeError(f"[Adam] L is not finite at iteration {it}")
@@ -220,9 +228,10 @@ class Optimizer:
 
         # scipy's default simplex moves zero entries by only 0.00025
         x0 = np.asarray(theta0, dtype=float)
-        simplex = np.vstack([x0, x0 + self.nm_step * np.eye(x0.size)])
+        simplex = np.vstack([x0, x0 + self.nm_step * np.eye(x0.size)]) if self.nm_step > 0 else None
+        bounds = [(-self.theta_bound, self.theta_bound)] * x0.size if self.theta_bound > 0 else None
         res = scipy.optimize.minimize(
-            f_np, x0, method="Nelder-Mead", callback=callback,
+            f_np, x0, method="Nelder-Mead", callback=callback, bounds=bounds,
             options={"maxiter": self.nm_maxiter, "xatol": self.nm_xatol,
                      "fatol": self.nm_fatol, "adaptive": True, "initial_simplex": simplex})
         if not np.isfinite(res.fun):
@@ -233,58 +242,17 @@ class Optimizer:
         return jnp.asarray(res.x), int(res.nit), float(res.fun), message
 
     # ------------------------------------------------------------------ #
-    # L-BFGS
-    # ------------------------------------------------------------------ #
-    def lbfgs(self, fun, theta0, diagnose=None):
-        """L-BFGS from theta0, same printing and stopping rules as adam.
-        Returns (last theta, iterations, L, message)."""
-        solver = optax.lbfgs(memory_size=self.lbfgs_memory)
-        value_and_grad = optax.value_and_grad_from_state(fun)   # reuses line-search evaluations
-
-        @jax.jit
-        def step(theta, state):
-            L, g = value_and_grad(theta, state=state)
-            updates, state = solver.update(g, state, theta, value=L, grad=g, value_fn=fun)
-            return (optax.apply_updates(theta, updates), state, L, jnp.linalg.norm(g),
-                    optax.global_norm(updates))
-
-        theta, state = theta0, solver.init(theta0)
-        n_below, t0 = 0, time.time()
-        message = f"reached lbfgs_maxiter = {self.lbfgs_maxiter}"
-        for it in range(1, self.lbfgs_maxiter + 1):
-            t_it, theta_before = time.time(), theta
-            theta, state, L, gnorm, step_norm = step(theta, state)   # L, |grad L| before this update
-            L, gnorm = float(L), float(gnorm)
-            if not np.isfinite(L):
-                raise RuntimeError(f"[L-BFGS] L is not finite at iteration {it}")
-            self._record("L-BFGS", it, L, gnorm)
-            if it % self.print_every == 0:
-                n_ls = optax.tree_utils.tree_get(state, "num_linesearch_steps")
-                extra = f"   line-search steps {int(n_ls)}" if n_ls is not None else ""
-                self._print_iter("L-BFGS", it, L, gnorm, t0, t_it, theta_before, step_norm, extra)
-            if diagnose is not None and self.diag_every and it % self.diag_every == 0:
-                self._print_diag("L-BFGS", diagnose, theta)
-            n_below = n_below + 1 if gnorm < self.grad_tol else 0
-            if n_below == 2:
-                message = f"stop: |grad L| < {self.grad_tol:g} twice in a row"
-                self._print(f"[L-BFGS] {message}")
-                break
-        L = float(fun(theta))
-        self._print(f"[L-BFGS] done: {it} iterations, L = {L:.6e}   ({time.time() - t0:.0f} s)")
-        return theta, it, L, message
-
-    # ------------------------------------------------------------------ #
     # Cache
     # ------------------------------------------------------------------ #
     def _config(self, theta0, meta) -> dict:
         """Everything that changes the result. verbose / print_every / diag_every are left out."""
-        cfg = {"method": self.method, "theta0": np.asarray(theta0).tolist(), "grad_tol": self.grad_tol}
+        cfg = {"method": self.method, "theta0": np.asarray(theta0).tolist(), "grad_tol": self.grad_tol,
+               "theta_bound": self.theta_bound}
         if self.method == "adam":
             cfg.update(adam_lr=self.adam_lr, adam_iter=self.adam_iter)
         else:
             cfg.update(nm_maxiter=self.nm_maxiter, nm_xatol=self.nm_xatol, nm_fatol=self.nm_fatol,
-                       nm_step=self.nm_step, lbfgs_maxiter=self.lbfgs_maxiter,
-                       lbfgs_memory=self.lbfgs_memory)
+                       nm_step=self.nm_step)
         cfg["meta"] = meta or {}
         return json.loads(json.dumps(cfg))          # normalise types (tuples -> lists, etc.)
 
@@ -374,7 +342,8 @@ class Optimizer:
         else:
             self._print(f"{P} NM: maxiter = {self.nm_maxiter}, step = {self.nm_step:g}, "
                         f"xatol = {self.nm_xatol:g}, fatol = {self.nm_fatol:g} (adaptive)")
-            self._print(f"{P} L-BFGS: maxiter = {self.lbfgs_maxiter}, memory = {self.lbfgs_memory}")
+        if self.theta_bound > 0:
+            self._print(f"{P} theta bound: [-{self.theta_bound:g}, {self.theta_bound:g}]")
         self._print(f"{P} theta0 {self._fmt(theta0)}")
 
 

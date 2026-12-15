@@ -1,10 +1,10 @@
 """
 main.py — run the PIGP pipeline: points -> K -> optimization -> posterior -> errors -> plots.
 
-    uv run python src/workspace/shared_stokes_flow_3d/main.py --shape cylinder --run-name test3d                 # 3D (Adam)
-    uv run python src/workspace/shared_stokes_flow_3d/main.py --shape sinusoidal --dim 2 --run-name test2d       # 2D (Nelder-Mead + L-BFGS)
-    uv run python src/workspace/shared_stokes_flow_3d/main.py --shape cylinder --run-name quick --shitty_pc -v   # small check on a PC
-    uv run python src/workspace/shared_stokes_flow_3d/main.py --help                                             # all options, by module
+    python main.py --shape cylinder --run-name test3d                 # 3D (Adam)
+    python main.py --shape sinusoidal --dim 2 --run-name test2d       # 2D (Nelder-Mead)
+    python main.py --shape cylinder --run-name quick --shitty_pc -v   # small check on a PC
+    python main.py --help                                             # all options, by module
 
 Run name: everything goes to runs/<run-name>/. Same name again -> the cached optimization is
 reused (if the settings match); new name -> fresh optimization. No name -> timestamp.
@@ -37,7 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--coupled", action="store_true",
                    help="Add u_a-u_b and u-p cross kernels (default: cross-correlations zero).")
     p.add_argument("--run-name", default=None)
-    p.add_argument("--runs-dir", default="runs")
+    p.add_argument("--runs-dir", default="src/workspace/shared_stokes_flow_3d/runs")
     p.add_argument("--overwrite", action="store_true", help="Redo the optimization for this run name.")
     Optimizer.add_args(p)
     Diagnostics.add_args(p)
@@ -52,17 +52,12 @@ def main(argv: list[str] | None = None):
     out = Path(args.runs_dir) / run_name
     out.mkdir(parents=True, exist_ok=True)
 
-    # 1. Data preparation
     dp = DataPrep(args.shape, dim=args.dim, verbose=args.verbose)
-    # 2. Big K kernel mattrix is created
     km = KMatrix(dp.run(), eta=dp.η, L=dp.L, FBODY=dp.FBODY, coupled=args.coupled,
                  local=args.shitty_pc, verbose=args.verbose)
-    # 3. Posterior is calculated and the FEM actual solution is loaded or created (if not already cached). The FEM solution is used for error diagnostics.
     post = Posterior(km, verbose=args.verbose)
     diag = Diagnostics.from_args(args, dp, km, post, fem_cache_dir=args.runs_dir, verbose=args.verbose)
-    # 4.1 Optimizer is defined
     opt = Optimizer.from_args(args, args.dim, verbose=args.verbose)
-    # 5. Plotter is defined
     plotter = Plotter(dim=args.dim, verbose=args.verbose)
 
     n = {k: R.shape[0] for k, R, _ in km.blocks}
@@ -84,7 +79,6 @@ def main(argv: list[str] | None = None):
     if not np.isfinite(L0):
         raise RuntimeError("Initial K is not positive definite: increase eps.")
 
-    # 6. Test points created 
     T = dp.test_sets()
     ref = diag.reference_for(T)
     diagnose = diag.diagnose_fn(T, ref)
@@ -92,8 +86,6 @@ def main(argv: list[str] | None = None):
 
     meta = {"dim": args.dim, "shape": args.shape, "local": args.shitty_pc, "n_train": km.n_train,
             "kernel": km.kernel_name, "coupled": km.coupled, "eps": km.eps}
-
-    # 4.2 Optimizer is run
     res = opt.run(post.loss, theta_init, diagnose=diagnose, cache_dir=out, meta=meta, overwrite=args.overwrite)
     theta_opt = res.theta
     L_opt = float(post.loss(theta_opt))
@@ -103,7 +95,6 @@ def main(argv: list[str] | None = None):
     if args.verbose:
         km.run(theta_opt)
 
-    # 7. Prediction made and results saved
     Lc, alpha = post.factorize(theta_opt)
     preds = post.predict_sets(theta_opt, Lc, alpha, T)
     diag.report(out / "error_stats.txt", [

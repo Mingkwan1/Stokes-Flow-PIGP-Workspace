@@ -155,7 +155,7 @@ parser.add_argument("--noise-seed", type=int, default=69,
 args = parser.parse_args()
 
 SPECIMEN = (
-    f"20261029_usf_{args.dt}_{args.n_loop}_{args.n_artificial}artificial_"
+    f"20261215_usf_{args.dt}_{args.n_loop}_{args.n_artificial}artificial_"
     f"{args.geometry}_nm_{args.nm_iter}_tol_{args.tol}_"
     f"fresh_points_{args.fresh_points}_"
     f"refit_everystep_{args.refit_every_step}"
@@ -1072,6 +1072,7 @@ for n in range(1, args.n_loop + 1):
               t=t_now, theta=onp.asarray(final_params),
               u1=U1, u2=U2, p=onp.asarray(p_mean).reshape(NX, NY),
               u1_std=onp.asarray(u1_std).reshape(NX, NY),
+              u2_std=onp.asarray(u2_std).reshape(NX, NY),
               R_G=onp.asarray(R_G),
               u1_artificial=onp.asarray(u1_next),
               u2_artificial=onp.asarray(u2_next),
@@ -1206,6 +1207,14 @@ if args.gif:
         L=float(L), a=float(a), avg_width=float(avg_width),
         fps=args.gif_fps, dpi=args.gif_dpi, max_step=args.n_loop,
         frames_dir=OUTDIR / "gif_frames")
+    if args.profiles:
+        make_gif.build_profile_gif(
+            OUTDIR, OUTDIR / f"profiles_{fp}.gif",
+            XX=onp.asarray(XX), YY=onp.asarray(YY),
+            L=float(L), a=float(a), avg_width=float(avg_width),
+            x_ux=tuple(args.profile_x_ux), x_uy=tuple(args.profile_x_uy),
+            fem=fem_march, fps=args.gif_fps, dpi=args.gif_dpi,
+            max_step=args.n_loop, frames_dir=OUTDIR / "gif_frames_profiles")
 
 write_report(history, fp, args, OUTDIR,
              n_active=ACTIVE_IDX.size, n_theta=theta_init.shape[0],
