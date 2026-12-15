@@ -1054,6 +1054,7 @@ with open("2D_sflow_hyper_sin_alpha1.4_logl-08.json", "w", newline="") as f:
 #     final_params = jnp.array(json.load(f))
 
 def grid_search():
+    print("grid searching INITIATED!!")
     def theta_grid(alpha, logl):
         return jnp.array([
                 alpha, logl, logl,   # u1-u1
@@ -1087,28 +1088,28 @@ def grid_search():
                 best = run
             print(f"   nll {nll_before:.2f} -> {nll_after:.2f}   best so far: "
                   f"alpha={best['alpha']:.1f} logl={best['logl']:.1f} nll={best['nll_after']:.2f}")
-            with open("src/workspace/stokes_flow/new_output/sin4", "w") as f:
+            with open("src/workspace/stokes_flow/new_output/sin5/grid_search_results.json", "w") as f:
                 json.dump({"best": best, "runs": results}, f, indent=2)
     return best, results
 best, results = grid_search()
 
-# with open("grid_search_results.json") as f:
-#     data = json.load(f)
-# final_params = jnp.array(data["best"]["theta_after"])
-# theta_init   = jnp.array(data["best"]["theta_before"])
+with open("src/workspace/stokes_flow/new_output/sin5/grid_search_results.json") as f:
+    data = json.load(f)
+final_params = jnp.array(data["best"]["theta_after"])
+theta_init   = jnp.array(data["best"]["theta_before"])
 
 PARAM_BLOCKS = ["u1u1", "u1u2", "u2u2", "u1p", "u2p", "pp"]
 
-def report_theta(theta):
-    print(f"  {'block':<6}{'gamma':>9}{'lx':>9}{'ly':>9}")
-    for i, name in enumerate(PARAM_BLOCKS):
-        g  = float(theta[3*i])
-        log_lx = float((theta[3*i + 1]))
-        log_ly = float((theta[3*i + 2]))
-        note = ""
-        print(f"  {name:<6}{g:>9.3f}{log_lx:>9.3f}{log_ly:>9.3f}{note}")
+# def report_theta(theta):
+#     print(f"  {'block':<6}{'gamma':>9}{'lx':>9}{'ly':>9}")
+#     for i, name in enumerate(PARAM_BLOCKS):
+#         g  = float(theta[3*i])
+#         log_lx = float((theta[3*i + 1]))
+#         log_ly = float((theta[3*i + 2]))
+#         note = ""
+#         print(f"  {name:<6}{g:>9.3f}{log_lx:>9.3f}{log_ly:>9.3f}{note}")
 
-report_theta(final_params)
+# report_theta(final_params)
 
 ### POsterior and plotting
 ## Make Q and K_** matrix
@@ -1205,7 +1206,7 @@ plotting.FIELDS = plotting.FIELDS[:2]         # u_x and u_y only; p isn't comput
 R_test = np.stack([np.asarray(x_test), np.asarray(y_test)], axis=1)   # (2500, 2), same order as XX.ravel()
 
 f1, f2, fpres = fem_stokes.get(
-    R_test, "src/workspace/stokes_flow/new_output/sin4/fem_reference.npz",
+    R_test, "src/workspace/stokes_flow/new_output/sin5/fem_reference.npz",
     refit=False,                       # set True after changing a, F, eta or the grid
     L=float(L), a=float(a), avg_width=float(W),
     eta=float(eta), body_force_x=float(F),
@@ -1217,7 +1218,7 @@ ctx = plotting.PlotCtx(
     NX=n_test_x, NY=n_test_y, L=L, a=a, avg_width=W,           # a=0: straight channel walls
     # R_wall=jnp.asarray(coord_wall), 
     R_wall=jnp.asarray(coord_wall_sin), 
-    outdir=Path("src/workspace/stokes_flow/new_output/sin4"), tag="test")
+    outdir=Path("src/workspace/stokes_flow/new_output/sin5"), tag="test")
 
 pigp = {"u_x": (jnp.asarray(u1_mean), jnp.asarray(u1_std)),
         "u_y": (jnp.asarray(u2_mean), jnp.asarray(u2_std))}
@@ -1264,7 +1265,7 @@ def save_summary(path, theta_init, theta_opt, pigp_mean, fem, **extra):
 # Have a before after of logGP ?
 
 save_summary(
-    "src/workspace/stokes_flow/new_output/sin4/report.json",
+    "src/workspace/stokes_flow/new_output/sin5/report.json",
     theta_init, final_params,
     {"u_x": u1_mean, "u_y": u2_mean},
     {"u_x": f1,      "u_y": f2},
