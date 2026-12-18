@@ -1,10 +1,10 @@
 #!/bin/sh
-#PJM -L rscgrp=regular-a
+#PJM -L rscgrp=short-a
 #PJM -L node=1
-#PJM -L elapse=8:00:00
+#PJM -L elapse=1:00:00
 #PJM -g jh250081a
 #PJM -j
-#PJM -o logs/logs_20261214/%n.%j.out
+#PJM -o logs/logs_20261216/%n.%j.out
 
 export PATH="/work/jh250081a/n15005/local/bin:$PATH"
 export UV_CACHE_DIR="/work/jh250081a/n15005/.cache/uv"
