@@ -7,8 +7,9 @@ jax.config.update("jax_enable_x64", True)
 
 import matplotlib.pyplot as plt
 
-OUTPUT_DIR = "src/workspace/stokes_flow/new_output/sin_1.2_-1.2"
-
+from pathlib import Path
+OUTPUT_DIR = Path("src/workspace/stokes_flow/new_output/sin_test")
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 # 1.) Creating points
 
 ## Parameters
@@ -1007,7 +1008,7 @@ y = jnp.concatenate([
 # print(y.shape)
 
 ϵ = 1E-5
-
+from jax.scipy.linalg import solve_triangular
 @jit
 def logGP(theta):
     noise = jnp.ones_like(y)*ϵ
@@ -1015,14 +1016,26 @@ def logGP(theta):
     K = build_K(u1_wall_sin, u2_wall_sin, u1_inlet_sin, u2_inlet_sin, f1_interior_sin, f2_interior_sin, s_interior_sin, theta = theta)
     K = jnp.triu(K) + jnp.triu(K, 1).T
     L     = jnp.linalg.cholesky(K + jnp.diag(noise))
-    v     = jnp.linalg.solve(L, y)
+    v     = solve_triangular(L, y, lower=True)
     n     = len(y)
     nll = 0.5 * jnp.dot(v, v) + jnp.sum(jnp.log(jnp.diag(L))) + 0.5 * n * jnp.log(2.0 * jnp.pi)
     return jnp.where(jnp.all(jnp.isfinite(L)) & jnp.isfinite(nll), nll, 1e12)
 
+@jit
+def logGP_safe(theta):
+    K = build_K(u1_wall_sin, u2_wall_sin, u1_inlet_sin, u2_inlet_sin,
+                f1_interior_sin, f2_interior_sin, s_interior_sin, theta=theta)
+    K = jnp.triu(K) + jnp.triu(K, 1).T + ϵ * jnp.eye(len(y))
+    # check PD on a gradient-free copy; if it fails, swap in the identity so the gradient stays finite
+    ok = jnp.all(jnp.isfinite(jnp.linalg.cholesky(jax.lax.stop_gradient(K))))
+    K = jnp.where(ok, K, jnp.eye(len(y)))
+    L = jnp.linalg.cholesky(K)
+    v = solve_triangular(L, y, lower=True)
+    nll = 0.5 * v @ v + jnp.sum(jnp.log(jnp.diag(L))) + 0.5 * len(y) * jnp.log(2 * jnp.pi)
+    return jnp.where(ok, nll, 1e12)
+
 fun = lambda th: logGP(jax.lax.stop_gradient(th)) 
 print(f"This is the initial value of logGP {fun(theta_init)}")
-
 
 import jaxopt
 
@@ -1030,8 +1043,7 @@ def run_nelder_mead(init_params, fun, maxiter=500, tol=1e-3):
     iter_count = [0]
     def callback(xk):
         iter_count[0] += 1
-        val = fun(xk)
-        print(f"Nelder-Mead Iteration {iter_count[0]:<4} | Value: {val:.4e}")
+        print(f"Nelder-Mead Iteration {iter_count[0]}", flush=True)
     solver = jaxopt.ScipyMinimize(
         fun=fun,
         method="Nelder-Mead",
@@ -1043,16 +1055,33 @@ def run_nelder_mead(init_params, fun, maxiter=500, tol=1e-3):
     res = solver.run(init_params)
     return res.params, res.state
 
-# print(f"Initial value: {float(fun(theta_init)):.4e}")
+def run_lbfgs(init_params, fun, maxiter=200, tol=1e-5):
+    solver = jaxopt.LBFGS(
+        fun=fun, 
+        maxiter=maxiter, 
+        tol=tol,
+    )
+    res = solver.run(init_params)
+    return res.params, res.state
+
+print(f"Initial value: {float(fun(theta_init)):.4e}")
+
 th, best = theta_init, float(fun(theta_init))
 
 import json
 
 # To run NM on theta_init
-final_params, _ = run_nelder_mead(th, fun, maxiter=500, tol=1e-3)
-with open(f"{OUTPUT_DIR}/hyper.json", "w", newline="") as f:
+final_params, _ = run_nelder_mead(th, fun, maxiter=100, tol=1e-5)
+print("NM optimization done!")
+with open(f"{OUTPUT_DIR}/hyper_nm.json", "w", newline="") as f:
     json.dump([float(x) for x in final_params], f)
- 
+# g = jax.grad(logGP)(final_params)    # the params saved to hyper_nm.json
+# print("grad finite:", bool(jnp.all(jnp.isfinite(g))), " max|grad|:", float(jnp.abs(g).max()))
+
+final_params, _ = run_lbfgs(final_params, logGP_safe, maxiter=200, tol=1e-8)
+print("LBFGS optimization done!")
+with open(f"{OUTPUT_DIR}/hyper_lbfgs.json", "w", newline="") as f:
+    json.dump([float(x) for x in final_params], f)
 # with open(f"{OUTPUT_DIR}/hyper.json") as f:
 #     final_params = jnp.array(json.load(f))
 

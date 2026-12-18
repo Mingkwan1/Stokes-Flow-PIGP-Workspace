@@ -1528,8 +1528,22 @@ def run_nelder_mead(init_params, fun, maxiter=500, tol=1e-3):
     res = solver.run(init_params)
     return res.params, res.state
 
-print(f"Initial value: {float(fun(theta_init)):.4e}")
+def run_lbfgs(init_params, maxiter=200, tol=1e-5):
+    iter_count = [0]
+    def callback(xk):
+        iter_count[0] += 1
+        print(f"Nelder-Mead Iteration {iter_count[0]}", flush=True)
+    solver = jaxopt.LBFGS(
+        fun=logGP, 
+        maxiter=maxiter, 
+        tol=tol,
+        callback = callback,
+        options={"adaptive": True}
+    )
+    res = solver.run(init_params)
+    return res.params, res.state
 
+print(f"Initial value: {float(fun(theta_init)):.4e}")
 
 th, best = theta_init, float(fun(theta_init))
 
@@ -1537,9 +1551,13 @@ import json
 
 # To run NM on theta_init
 final_params, _ = run_nelder_mead(th, fun, maxiter=500, tol=1e-3)
-with open(f"{OUTPUT_DIR}/hyper.json", "w", newline="") as f:
+with open(f"{OUTPUT_DIR}/hyper_nm.json", "w", newline="") as f:
     json.dump([float(x) for x in final_params], f)
  
+final_params, _ = run_lbfgs(final_params)
+with open(f"{OUTPUT_DIR}/hyper_lbfgs.json", "w", newline="") as f:
+    json.dump([float(x) for x in final_params], f)
+
 # with open(f"{OUTPUT_DIR}/hyper.json") as f:
 #     final_params = jnp.array(json.load(f))
 import time
