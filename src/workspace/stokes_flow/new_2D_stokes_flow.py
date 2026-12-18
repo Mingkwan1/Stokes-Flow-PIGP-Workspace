@@ -2,14 +2,17 @@ import jax
 import jax.numpy as jnp
 from jax import jit, vmap, grad
 import jax.random as jrd
+from pathlib import Path
 
 jax.config.update("jax_enable_x64", True)
 
 import matplotlib.pyplot as plt
 
-from pathlib import Path
-OUTPUT_DIR = Path("src/workspace/stokes_flow/new_output/sin_test")
+OUTPUT_DIR = Path("src/workspace/stokes_flow/new_2D_output_exp/N_train1180_sin_1.4_-0.8")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+# Put the name of the hyperparam here
+
 # 1.) Creating points
 
 ## Parameters
@@ -55,7 +58,8 @@ u2_wall = {"id":"u2", "val":jnp.concatenate([u2_top_wall["val"], u2_bottom_wall[
 u_wall = jnp.concatenate([u1_top_wall["val"], u1_bottom_wall["val"], u2_top_wall["val"], u2_bottom_wall["val"]]) # there are 124 wall points. 32 u1 and 32 u2 on each side of the wall
 
 ## 1.2) Interior points (f,s)
-n_interior = 200
+n_interior = 337 # for 1180 n_train
+# n_interior = 124 #for 541 total n_train
 
 def points_grid(N=n_interior, n_cols=25):
     n_rows = int(jnp.ceil(N / n_cols))                 # 17 -> 340, trim 3
@@ -978,23 +982,23 @@ jnp.set_printoptions(precision=3, suppress=True, linewidth=320)
 
 # 3.) Optimization
 
-theta_init = jnp.array([
-    1.2, -1.2, -1.2,   # u1-u1
-   1.2, -1.2, -1.2,   # u1-u2  
-    1.2, -1.2, -1.2,   # u2-u2
-   0.0, -1.2, -1.2,   # u1-p
-   0.0, -1.2, -1.2,   # u2-p
-    1.2, -1.2, -1.2,   # p-p
-])
-
 # theta_init = jnp.array([
-#     1.4, -0.8, -0.8,   # u1-u1
-#    1.4, -0.8, -0.8,   # u1-u2  
-#     1.4, -0.8, -0.8,   # u2-u2
-#    0.0, -0.8, -0.8,   # u1-p
-#    0.0, -0.8, -0.8,   # u2-p
-#     1.4, -0.8, -0.8,   # p-p
+#     1.2, -1.2, -1.2,   # u1-u1
+#    1.2, -1.2, -1.2,   # u1-u2  
+#     1.2, -1.2, -1.2,   # u2-u2
+#    0.0, -1.2, -1.2,   # u1-p
+#    0.0, -1.2, -1.2,   # u2-p
+#     1.2, -1.2, -1.2,   # p-p
 # ])
+
+theta_init = jnp.array([
+    1.4, -0.8, -0.8,   # u1-u1
+   1.4, -0.8, -0.8,   # u1-u2  
+    1.4, -0.8, -0.8,   # u2-u2
+   0.0, -0.8, -0.8,   # u1-p
+   0.0, -0.8, -0.8,   # u2-p
+    1.4, -0.8, -0.8,   # p-p
+])
 
 y = jnp.concatenate([
     u_wall,

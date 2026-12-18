@@ -4,7 +4,7 @@
 #PJM -L elapse=8:00:00
 #PJM -g jh250081a
 #PJM -j
-#PJM -o logs/logs_20261214/%n.%j.out
+#PJM -o logs/logs_20261219/%n.%j.out
 
 export PATH="/work/jh250081a/n15005/local/bin:$PATH"
 export UV_CACHE_DIR="/work/jh250081a/n15005/.cache/uv"
@@ -20,4 +20,4 @@ nvidia-smi
 
 cd /work/jh250081a/n15005/Stokes-Flow-PIGP-Workspace
 
-uv run python src/workspace/stokes_flow/new_2D_stokes_flow.py \
+uv run python src/workspace/stokes_flow/new_3D_stokes_flow.py \
