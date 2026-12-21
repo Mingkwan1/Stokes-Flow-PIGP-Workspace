@@ -2,10 +2,16 @@ import jax
 import jax.numpy as jnp
 from jax import jit, vmap, grad
 import jax.random as jrd
+from pathlib import Path
 
 jax.config.update("jax_enable_x64", True)
 
 import matplotlib.pyplot as plt
+
+OUTPUT_DIR = Path("src/workspace/stokes_flow/new_2D_output_exp/N_train1180_sin_1.4_-0.8_nm100_lbfgs200")
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+# Put the name of the hyperparam here
 
 # 1.) Creating points
 
@@ -52,7 +58,8 @@ u2_wall = {"id":"u2", "val":jnp.concatenate([u2_top_wall["val"], u2_bottom_wall[
 u_wall = jnp.concatenate([u1_top_wall["val"], u1_bottom_wall["val"], u2_top_wall["val"], u2_bottom_wall["val"]]) # there are 124 wall points. 32 u1 and 32 u2 on each side of the wall
 
 ## 1.2) Interior points (f,s)
-n_interior = 200
+n_interior = 337 # for 1180 n_train
+# n_interior = 124 #for 541 total n_train
 
 def points_grid(N=n_interior, n_cols=25):
     n_rows = int(jnp.ceil(N / n_cols))                 # 17 -> 340, trim 3
@@ -876,7 +883,11 @@ k_ss = build_k_ss(s_interior,theta_init)
 # print(k_ss.shape)
 # print(k_ss)
 
-def build_K(u1_wall, u2_wall, u1_inlet, u2_inlet, f1_interior, f2_interior, s_interior, theta):
+def _strip(d):
+    return {k: v for k, v in d.items() if k != "id"}
+
+@jit
+def build_K_jit(u1_wall, u2_wall, u1_inlet, u2_inlet, f1_interior, f2_interior, s_interior, theta):
     k_uu = jnp.block([
     [build_k_u1u1(u1_wall, u1_wall, theta), build_k_u1u2(u1_wall, u2_wall, theta)],
     [build_k_u1u2(u1_wall, u2_wall, theta), build_k_u2u2(u2_wall, u2_wall, theta)],
@@ -951,7 +962,10 @@ def build_K(u1_wall, u2_wall, u1_inlet, u2_inlet, f1_interior, f2_interior, s_in
     ])
     return K
 
-
+def build_K(u1_wall, u2_wall, u1_inlet, u2_inlet,
+            f1_interior, f2_interior, s_interior, theta):
+    return build_K_jit(*map(_strip, (u1_wall, u2_wall, u1_inlet, u2_inlet,
+                                      f1_interior, f2_interior, s_interior)),theta)
 
 jnp.set_printoptions(precision=3, suppress=True, linewidth=320)
 # print(K.shape)
@@ -983,6 +997,7 @@ jnp.set_printoptions(precision=3, suppress=True, linewidth=320)
 #    0.0, -1.2, -1.2,   # u2-p
 #     1.2, -1.2, -1.2,   # p-p
 # ])
+
 theta_init = jnp.array([
     1.4, -0.8, -0.8,   # u1-u1
    1.4, -0.8, -0.8,   # u1-u2  
@@ -1004,7 +1019,7 @@ y = jnp.concatenate([
 # print(y.shape)
 
 ϵ = 1E-5
-
+from jax.scipy.linalg import solve_triangular
 @jit
 def logGP(theta):
     noise = jnp.ones_like(y)*ϵ
@@ -1012,14 +1027,26 @@ def logGP(theta):
     K = build_K(u1_wall_sin, u2_wall_sin, u1_inlet_sin, u2_inlet_sin, f1_interior_sin, f2_interior_sin, s_interior_sin, theta = theta)
     K = jnp.triu(K) + jnp.triu(K, 1).T
     L     = jnp.linalg.cholesky(K + jnp.diag(noise))
-    v     = jnp.linalg.solve(L, y)
+    v     = solve_triangular(L, y, lower=True)
     n     = len(y)
     nll = 0.5 * jnp.dot(v, v) + jnp.sum(jnp.log(jnp.diag(L))) + 0.5 * n * jnp.log(2.0 * jnp.pi)
     return jnp.where(jnp.all(jnp.isfinite(L)) & jnp.isfinite(nll), nll, 1e12)
 
+@jit
+def logGP_safe(theta):
+    K = build_K(u1_wall_sin, u2_wall_sin, u1_inlet_sin, u2_inlet_sin,
+                f1_interior_sin, f2_interior_sin, s_interior_sin, theta=theta)
+    K = jnp.triu(K) + jnp.triu(K, 1).T + ϵ * jnp.eye(len(y))
+    # check PD on a gradient-free copy; if it fails, swap in the identity so the gradient stays finite
+    ok = jnp.all(jnp.isfinite(jnp.linalg.cholesky(jax.lax.stop_gradient(K))))
+    K = jnp.where(ok, K, jnp.eye(len(y)))
+    L = jnp.linalg.cholesky(K)
+    v = solve_triangular(L, y, lower=True)
+    nll = 0.5 * v @ v + jnp.sum(jnp.log(jnp.diag(L))) + 0.5 * len(y) * jnp.log(2 * jnp.pi)
+    return jnp.where(ok, nll, jnp.inf)
+
 fun = lambda th: logGP(jax.lax.stop_gradient(th)) 
 print(f"This is the initial value of logGP {fun(theta_init)}")
-
 
 import jaxopt
 
@@ -1027,8 +1054,7 @@ def run_nelder_mead(init_params, fun, maxiter=500, tol=1e-3):
     iter_count = [0]
     def callback(xk):
         iter_count[0] += 1
-        val = fun(xk)
-        print(f"Nelder-Mead Iteration {iter_count[0]:<4} | Value: {val:.4e}")
+        print(f"Nelder-Mead Iteration {iter_count[0]}", flush=True)
     solver = jaxopt.ScipyMinimize(
         fun=fun,
         method="Nelder-Mead",
@@ -1040,17 +1066,35 @@ def run_nelder_mead(init_params, fun, maxiter=500, tol=1e-3):
     res = solver.run(init_params)
     return res.params, res.state
 
-v0 = fun(theta_init)
-print(f"Initial value: {float(v0):.4e}")
-th, best = theta_init, float(v0)
+def run_lbfgs(init_params, fun, maxiter=200, tol=1e-5):
+    solver = jaxopt.LBFGS(
+        fun=fun, 
+        maxiter=maxiter, 
+        tol=tol, 
+        stop_if_linesearch_fails=True
+    )
+    res = solver.run(init_params)
+    return res.params, res.state
+
+print(f"Initial value: {float(fun(theta_init)):.4e}")
+
+th, best = theta_init, float(fun(theta_init))
 
 import json
 
-final_params, _ = run_nelder_mead(th, fun, maxiter=500, tol=1e-3)
-with open("2D_sflow_hyper_sin_alpha1.4_logl-08.json", "w", newline="") as f:
-    json.dump([float(x) for x in final_params], f)
- 
-# with open("2D_sflow_hyper.json") as f:
+# To run NM on theta_init
+# final_params, _ = run_nelder_mead(th, fun, maxiter=500, tol=1e-3)
+# print("NM optimization done!")
+# with open(f"{OUTPUT_DIR}/hyper_nm.json", "w", newline="") as f:
+#     json.dump([float(x) for x in final_params], f)
+# # g = jax.grad(logGP)(final_params)    # the params saved to hyper_nm.json
+# # print("grad finite:", bool(jnp.all(jnp.isfinite(g))), " max|grad|:", float(jnp.abs(g).max()))
+
+# final_params, _ = run_lbfgs(final_params, logGP_safe, maxiter=200, tol=1e-5)
+# print("LBFGS optimization done!")
+# with open(f"{OUTPUT_DIR}/hyper_lbfgs.json", "w", newline="") as f:
+#     json.dump([float(x) for x in final_params], f)
+# with open(f"{OUTPUT_DIR}/hyper.json") as f:
 #     final_params = jnp.array(json.load(f))
 
 def grid_search():
@@ -1070,11 +1114,17 @@ def grid_search():
         print(f"running for alpha = {i*0.1}")
         for j in range(-28,-4,2):
             print(f"running for logl = {j*0.1}")
-            alpha, logl = i*0.1, j*0.1
+            alpha, logl = round(i*0.1), round(j*0.1)
             theta_init = theta_grid(alpha, logl)
             nll_before = float(logGP(theta_init))
-            optimized_theta, _ = run_nelder_mead(theta_init, fun, maxiter=500, tol=1e-3)
-            nll_after = float(logGP(optimized_theta))
+            theta_nm, _ = run_nelder_mead(theta_init, fun, maxiter=500, tol=1e-3)
+            nll_nm = float(logGP(theta_nm))
+            theta_l, _ = run_lbfgs(theta_nm, logGP_safe, maxiter=500, tol=1e-3)
+            nll_lb = float(logGP(optimized_theta))
+            if nll_lb < nll_nm:
+                optimized_theta, nll_after = theta_l, nll_lb
+            else:                                   # L-BFGS failed or got worse: keep NM
+                optimized_theta, nll_after = theta_nm, nll_nm
             run = {
                 "alpha": float(alpha),
                 "logl": float(logl),
@@ -1088,15 +1138,15 @@ def grid_search():
                 best = run
             print(f"   nll {nll_before:.2f} -> {nll_after:.2f}   best so far: "
                   f"alpha={best['alpha']:.1f} logl={best['logl']:.1f} nll={best['nll_after']:.2f}")
-            with open("src/workspace/stokes_flow/new_output/sin5/grid_search_results.json", "w") as f:
+            with open(f"{OUTPUT_DIR}/grid_search_results.json", "w") as f:
                 json.dump({"best": best, "runs": results}, f, indent=2)
     return best, results
 best, results = grid_search()
 
-with open("src/workspace/stokes_flow/new_output/sin5/grid_search_results.json") as f:
-    data = json.load(f)
-final_params = jnp.array(data["best"]["theta_after"])
-theta_init   = jnp.array(data["best"]["theta_before"])
+# with open(f"{OUTPUT_DIR}/grid_search_results.json") as f:
+#     data = json.load(f)
+# final_params = jnp.array(data["best"]["theta_after"])
+# theta_init   = jnp.array(data["best"]["theta_before"])
 
 PARAM_BLOCKS = ["u1u1", "u1u2", "u2u2", "u1p", "u2p", "pp"]
 
@@ -1206,7 +1256,7 @@ plotting.FIELDS = plotting.FIELDS[:2]         # u_x and u_y only; p isn't comput
 R_test = np.stack([np.asarray(x_test), np.asarray(y_test)], axis=1)   # (2500, 2), same order as XX.ravel()
 
 f1, f2, fpres = fem_stokes.get(
-    R_test, "src/workspace/stokes_flow/new_output/sin5/fem_reference.npz",
+    R_test, f"{OUTPUT_DIR}/fem_reference.npz",
     refit=False,                       # set True after changing a, F, eta or the grid
     L=float(L), a=float(a), avg_width=float(W),
     eta=float(eta), body_force_x=float(F),
@@ -1218,7 +1268,7 @@ ctx = plotting.PlotCtx(
     NX=n_test_x, NY=n_test_y, L=L, a=a, avg_width=W,           # a=0: straight channel walls
     # R_wall=jnp.asarray(coord_wall), 
     R_wall=jnp.asarray(coord_wall_sin), 
-    outdir=Path("src/workspace/stokes_flow/new_output/sin5"), tag="test")
+    outdir=Path(f"{OUTPUT_DIR}"), tag="test")
 
 pigp = {"u_x": (jnp.asarray(u1_mean), jnp.asarray(u1_std)),
         "u_y": (jnp.asarray(u2_mean), jnp.asarray(u2_std))}
@@ -1235,6 +1285,7 @@ def field_errors(P, F):
     with np.errstate(divide="ignore", invalid="ignore"):
         rel = np.abs(d) / np.abs(F)
     return {
+        "l1_rel":  float(np.sum(np.abs(d)) / np.sum(np.abs(F))),
         "l2_rel":  float(np.linalg.norm(d) / np.linalg.norm(F)),
         "rms":     float(np.sqrt(np.mean(d ** 2))),
         "max_abs": float(np.max(np.abs(d))),
@@ -1261,11 +1312,8 @@ def save_summary(path, theta_init, theta_opt, pigp_mean, fem, **extra):
     print(f"[summary] wrote {path}")
     return out
 
-# write out a txt file or json file with the error results.
-# Have a before after of logGP ?
-
 save_summary(
-    "src/workspace/stokes_flow/new_output/sin5/report.json",
+    f"{OUTPUT_DIR}/report.json",
     theta_init, final_params,
     {"u_x": u1_mean, "u_y": u2_mean},
     {"u_x": f1,      "u_y": f2},

@@ -162,7 +162,7 @@ SPECIMEN = (
     f"_eps_{args.eps_jitter}_zeroup_{args.zero_up}"
     f"_obs_{args.obs_mode}_n{args.n_obs}_sobs_{args.sigma_obs}"
 )
-OUTDIR = Path(__file__).resolve().parent / "outputs"/ "concurrent_points_20261029" / SPECIMEN
+OUTDIR = Path(__file__).resolve().parent / "outputs"/ "concurrent_points_20261215" / SPECIMEN
 (OUTDIR / "plots" ).mkdir(parents=True, exist_ok=True)
 PLOT_PATH = CACHE_PATH = OUTDIR / "plots" 
 

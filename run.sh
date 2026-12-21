@@ -1,5 +1,5 @@
 #!/bin/sh
-#PJM -L rscgrp=regular
+#PJM -L rscgrp=regular-a
 #PJM -L node=1
 #PJM -L elapse=4:00:00
 #PJM -g jh250081a
@@ -22,7 +22,7 @@ fi
 
 GEOMETRY="${SHAPE:-sinusoidal}"
 
-uv run python ./src/workspace/main_unsteady_stokes_flow.py \
+uv run python ./src/workspace/unsteady_stokes_flow.py \
   --profiles --evolution --fem --geometry "$GEOMETRY" --n-artificial "${ARTIFICIAL:-280}"\
   --n-candidate 680 --n-loop "${NLOOP:-50}" --dt "${DT:-0.008}" --zero-up \
   --nm-iter "${NMITER:-50}" $REFIT_FLAG --n-snap "${NSNAP:-3}" --tol "${TOL:-1e-3}" --profile-n-times 3 \
