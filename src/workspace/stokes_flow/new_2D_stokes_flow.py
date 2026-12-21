@@ -8,7 +8,7 @@ jax.config.update("jax_enable_x64", True)
 
 import matplotlib.pyplot as plt
 
-OUTPUT_DIR = Path("src/workspace/stokes_flow/new_2D_output_exp/N_train1180_sin_1.4_-0.8")
+OUTPUT_DIR = Path("src/workspace/stokes_flow/new_2D_output_exp/N_train1180_sin_1.4_-0.8_nm100_lbfgs200")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Put the name of the hyperparam here
@@ -883,7 +883,11 @@ k_ss = build_k_ss(s_interior,theta_init)
 # print(k_ss.shape)
 # print(k_ss)
 
-def build_K(u1_wall, u2_wall, u1_inlet, u2_inlet, f1_interior, f2_interior, s_interior, theta):
+def _strip(d):
+    return {k: v for k, v in d.items() if k != "id"}
+
+@jit
+def build_K_jit(u1_wall, u2_wall, u1_inlet, u2_inlet, f1_interior, f2_interior, s_interior, theta):
     k_uu = jnp.block([
     [build_k_u1u1(u1_wall, u1_wall, theta), build_k_u1u2(u1_wall, u2_wall, theta)],
     [build_k_u1u2(u1_wall, u2_wall, theta), build_k_u2u2(u2_wall, u2_wall, theta)],
@@ -958,7 +962,10 @@ def build_K(u1_wall, u2_wall, u1_inlet, u2_inlet, f1_interior, f2_interior, s_in
     ])
     return K
 
-
+def build_K(u1_wall, u2_wall, u1_inlet, u2_inlet,
+            f1_interior, f2_interior, s_interior, theta):
+    return build_K_jit(*map(_strip, (u1_wall, u2_wall, u1_inlet, u2_inlet,
+                                      f1_interior, f2_interior, s_interior)),theta)
 
 jnp.set_printoptions(precision=3, suppress=True, linewidth=320)
 # print(K.shape)
@@ -1036,7 +1043,7 @@ def logGP_safe(theta):
     L = jnp.linalg.cholesky(K)
     v = solve_triangular(L, y, lower=True)
     nll = 0.5 * v @ v + jnp.sum(jnp.log(jnp.diag(L))) + 0.5 * len(y) * jnp.log(2 * jnp.pi)
-    return jnp.where(ok, nll, 1e12)
+    return jnp.where(ok, nll, jnp.inf)
 
 fun = lambda th: logGP(jax.lax.stop_gradient(th)) 
 print(f"This is the initial value of logGP {fun(theta_init)}")
@@ -1063,7 +1070,8 @@ def run_lbfgs(init_params, fun, maxiter=200, tol=1e-5):
     solver = jaxopt.LBFGS(
         fun=fun, 
         maxiter=maxiter, 
-        tol=tol,
+        tol=tol, 
+        stop_if_linesearch_fails=True
     )
     res = solver.run(init_params)
     return res.params, res.state
@@ -1075,17 +1083,17 @@ th, best = theta_init, float(fun(theta_init))
 import json
 
 # To run NM on theta_init
-final_params, _ = run_nelder_mead(th, fun, maxiter=100, tol=1e-5)
-print("NM optimization done!")
-with open(f"{OUTPUT_DIR}/hyper_nm.json", "w", newline="") as f:
-    json.dump([float(x) for x in final_params], f)
-# g = jax.grad(logGP)(final_params)    # the params saved to hyper_nm.json
-# print("grad finite:", bool(jnp.all(jnp.isfinite(g))), " max|grad|:", float(jnp.abs(g).max()))
+# final_params, _ = run_nelder_mead(th, fun, maxiter=500, tol=1e-3)
+# print("NM optimization done!")
+# with open(f"{OUTPUT_DIR}/hyper_nm.json", "w", newline="") as f:
+#     json.dump([float(x) for x in final_params], f)
+# # g = jax.grad(logGP)(final_params)    # the params saved to hyper_nm.json
+# # print("grad finite:", bool(jnp.all(jnp.isfinite(g))), " max|grad|:", float(jnp.abs(g).max()))
 
-final_params, _ = run_lbfgs(final_params, logGP_safe, maxiter=200, tol=1e-8)
-print("LBFGS optimization done!")
-with open(f"{OUTPUT_DIR}/hyper_lbfgs.json", "w", newline="") as f:
-    json.dump([float(x) for x in final_params], f)
+# final_params, _ = run_lbfgs(final_params, logGP_safe, maxiter=200, tol=1e-5)
+# print("LBFGS optimization done!")
+# with open(f"{OUTPUT_DIR}/hyper_lbfgs.json", "w", newline="") as f:
+#     json.dump([float(x) for x in final_params], f)
 # with open(f"{OUTPUT_DIR}/hyper.json") as f:
 #     final_params = jnp.array(json.load(f))
 
@@ -1106,11 +1114,17 @@ def grid_search():
         print(f"running for alpha = {i*0.1}")
         for j in range(-28,-4,2):
             print(f"running for logl = {j*0.1}")
-            alpha, logl = i*0.1, j*0.1
+            alpha, logl = round(i*0.1), round(j*0.1)
             theta_init = theta_grid(alpha, logl)
             nll_before = float(logGP(theta_init))
-            optimized_theta, _ = run_nelder_mead(theta_init, fun, maxiter=500, tol=1e-3)
-            nll_after = float(logGP(optimized_theta))
+            theta_nm, _ = run_nelder_mead(theta_init, fun, maxiter=500, tol=1e-3)
+            nll_nm = float(logGP(theta_nm))
+            theta_l, _ = run_lbfgs(theta_nm, logGP_safe, maxiter=500, tol=1e-3)
+            nll_lb = float(logGP(optimized_theta))
+            if nll_lb < nll_nm:
+                optimized_theta, nll_after = theta_l, nll_lb
+            else:                                   # L-BFGS failed or got worse: keep NM
+                optimized_theta, nll_after = theta_nm, nll_nm
             run = {
                 "alpha": float(alpha),
                 "logl": float(logl),
@@ -1127,7 +1141,7 @@ def grid_search():
             with open(f"{OUTPUT_DIR}/grid_search_results.json", "w") as f:
                 json.dump({"best": best, "runs": results}, f, indent=2)
     return best, results
-# best, results = grid_search()
+best, results = grid_search()
 
 # with open(f"{OUTPUT_DIR}/grid_search_results.json") as f:
 #     data = json.load(f)
