@@ -205,6 +205,7 @@ def plot_all(ctx, pigp, fem=None):
 class Plotter:
     def __init__(self, data, outdir, verbose=False):
         self.t, self.outdir, self.verbose = data.train, Path(outdir), verbose
+        self.sparse_pts = data.sparse_pts
 
     def fem(self, x_test, y_test, cache_path):
         import fem_stokes
@@ -218,6 +219,36 @@ class Plotter:
             nx=240, ny=64)
         return {"u_x": f1, "u_y": f2}
 
+    PROFILES = (("u_x", 0.25), ("u_x", 0.75), ("u_y", 0.375), ("u_y", 0.625))   # (field, x/L) as in the paper's Fig. 5
+
+    def profile_points(self, n=100):
+        from data_prep import L, W
+        x = np.concatenate([np.full(n, f * L) for _, f in self.PROFILES])
+        h = W / 2 + self.t.a * np.sin(2 * np.pi * x / L)
+        y = np.tile(np.linspace(0.0, 1.0, n), len(self.PROFILES)) * h
+        return x, y
+
+    def profiles(self, x, y, pigp, fem_data, n=100):
+        fig, axes = plt.subplots(2, 2, figsize=(7, 6.5), layout="constrained")
+        for k, (ax, (field, _)) in enumerate(zip(axes.T.ravel(), self.PROFILES)):
+            s = slice(k * n, (k + 1) * n)
+            ax.plot(np.asarray(fem_data[field])[s], y[s], color="black", lw=2.2, label="FEM")
+            ax.plot(np.asarray(pigp[field][0])[s], y[s], color="#2a9d8f", lw=1.6, label="SP")
+            m, sd = np.asarray(pigp[field][0])[s], np.asarray(pigp[field][1])[s]
+            ax.fill_betweenx(y[s], m - 2*sd, m + 2*sd, color="#2a9d8f", alpha=0.25, lw=0, label=r"SP $\pm2\sigma$")
+            right = field == "u_x"
+            ax.text(0.95 if right else 0.05, 0.95, f"$x = {x[s][0]:g}$", transform=ax.transAxes,
+                    ha="right" if right else "left", va="top", fontsize=12)
+            ax.set_ylim(bottom=0.0)
+        for ax in axes[:, 0]:
+            ax.set_ylabel("$y$", fontsize=13)
+        axes[1, 0].set_xlabel("$u^x$", fontsize=13)
+        axes[1, 1].set_xlabel("$u^y$", fontsize=13)
+        axes[0, 0].legend(frameon=False, loc="lower left")
+        path = self.outdir / "profiles.png"
+        fig.savefig(path, dpi=200)
+        print(f"[plot] saved {path}")
+
     def plot(self, post, u1_mean, u1_std, u2_mean, u2_std, fem_data):
         global FIELDS
         from data_prep import L, W
@@ -227,7 +258,7 @@ class Plotter:
             XX=np.asarray(post.x_test).reshape(n_test_x, n_test_y), YY=np.asarray(post.y_test).reshape(n_test_x, n_test_y),
             NX=n_test_x, NY=n_test_y, L=L, a=self.t.a, avg_width=W,           # a=0: straight channel walls
             R_wall=np.asarray(self.t.coord_wall),
-            outdir=self.outdir, tag="test")
+            outdir=self.outdir, tag="test", sparse_pts=self.sparse_pts)
         pigp = {"u_x": (np.asarray(u1_mean), np.asarray(u1_std)),
                 "u_y": (np.asarray(u2_mean), np.asarray(u2_std))}
         plot_all(ctx, pigp, fem_data)

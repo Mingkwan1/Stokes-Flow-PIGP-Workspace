@@ -27,7 +27,6 @@ IMPORT_TIME = time.perf_counter() - _t_import
 HERE = Path(__file__).resolve().parent
 timings = {}
 
-
 @contextmanager
 def step(name):
     print(f"\n=== {name} ===", flush=True)
@@ -36,7 +35,6 @@ def step(name):
     timings[name] = round(time.perf_counter() - t0, 2)
     print(f"[time] {name}: {timings[name]:.2f} s", flush=True)
 
-
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--mode", choices=("single", "grid", "load"), default="single")
@@ -44,6 +42,7 @@ def main():
     p.add_argument("--dim", type=int, choices=(DIMS,), default=DIMS)
     p.add_argument("--hyper_path", type=Path)
     p.add_argument("--nm_iter", type=int, default=500)
+    p.add_argument("--sparse", action="store_true")
     p.add_argument("-v", "--verbose", action="store_true")
     args = p.parse_args()
     if args.mode == "load" and args.hyper_path is None:
@@ -51,14 +50,20 @@ def main():
     print("devices:", jax.devices())
     timings["Imports"] = round(IMPORT_TIME, 2)
     print(f"[time] Imports: {IMPORT_TIME:.2f} s")
-
+ 
     with step("Data"):
-        data = DataPrep(args.shape, args.dim, args.verbose)
-    OUTPUT_DIR = HERE / "output" / f"{datetime.now():%Y%m%d}_N_train{len(data.y)}_{args.shape}_{args.mode}_{args.nm_iter}"
+        data = DataPrep(args.shape, args.dim, args.verbose, n_sparse=50 if args.sparse else 0,
+                        fem_cache=HERE / "output" / f"fem_sparse_{args.shape}.npz")
+    OUTPUT_DIR = HERE / "output" / (f"{datetime.now():%Y%m%d}_N_train{len(data.y)}_{args.shape}_{args.mode}_{args.nm_iter}"
+                                + ("_sparse50" if args.sparse else ""))
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     diag = Diagnostics(data.groups, data.y, args.verbose)
 
     with step("K matrix (compile + build)"):
+        # if args.sparse == True:
+        #     pass
+            # data.t["u1_wall"], data.t["u2_wall"] = 1 # the newly generated data from FEM
+        # else:
         kmat = KMatrix(data, args.verbose, diag)
         kmat.build(theta_init).block_until_ready()
         kmat.check(theta_init, "theta_init")

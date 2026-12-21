@@ -8,7 +8,7 @@ jax.config.update("jax_enable_x64", True)
 
 import matplotlib.pyplot as plt
 
-OUTPUT_DIR = Path("src/workspace/stokes_flow/new_2D_output_exp/N_train1180_sin_1.4_-0.8_nm100_lbfgs200")
+OUTPUT_DIR = Path("src/workspace/stokes_flow/new_2D_output_exp/N_train1180_sin_1.2_-1.2_nm501")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Put the name of the hyperparam here
@@ -19,7 +19,7 @@ OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 L = 2.5
 W = 1.0
-a = 0.1 
+a = 0.2
 F = 12
 eta = 1
 def width(x):
@@ -989,23 +989,23 @@ jnp.set_printoptions(precision=3, suppress=True, linewidth=320)
 
 # 3.) Optimization
 
-# theta_init = jnp.array([
-#     1.2, -1.2, -1.2,   # u1-u1
-#    1.2, -1.2, -1.2,   # u1-u2  
-#     1.2, -1.2, -1.2,   # u2-u2
-#    0.0, -1.2, -1.2,   # u1-p
-#    0.0, -1.2, -1.2,   # u2-p
-#     1.2, -1.2, -1.2,   # p-p
-# ])
-
 theta_init = jnp.array([
-    1.4, -0.8, -0.8,   # u1-u1
-   1.4, -0.8, -0.8,   # u1-u2  
-    1.4, -0.8, -0.8,   # u2-u2
-   0.0, -0.8, -0.8,   # u1-p
-   0.0, -0.8, -0.8,   # u2-p
-    1.4, -0.8, -0.8,   # p-p
+    1.2, -1.2, -1.2,   # u1-u1
+   1.2, -1.2, -1.2,   # u1-u2  
+    1.2, -1.2, -1.2,   # u2-u2
+   0.0, -1.2, -1.2,   # u1-p
+   0.0, -1.2, -1.2,   # u2-p
+    1.2, -1.2, -1.2,   # p-p
 ])
+
+# theta_init = jnp.array([
+#     1.4, -0.8, -0.8,   # u1-u1
+#    1.4, -0.8, -0.8,   # u1-u2  
+#     1.4, -0.8, -0.8,   # u2-u2
+#    0.0, -0.8, -0.8,   # u1-p
+#    0.0, -0.8, -0.8,   # u2-p
+#     1.4, -0.8, -0.8,   # p-p
+# ])
 
 y = jnp.concatenate([
     u_wall,
@@ -1018,7 +1018,7 @@ y = jnp.concatenate([
     ])
 # print(y.shape)
 
-ϵ = 1E-5
+ϵ = 5E-6 # jitter
 from jax.scipy.linalg import solve_triangular
 @jit
 def logGP(theta):
@@ -1083,8 +1083,8 @@ th, best = theta_init, float(fun(theta_init))
 import json
 
 # To run NM on theta_init
-# final_params, _ = run_nelder_mead(th, fun, maxiter=500, tol=1e-3)
-# print("NM optimization done!")
+final_params, _ = run_nelder_mead(th, fun, maxiter=500, tol=1e-3)
+print("NM optimization done!")
 # with open(f"{OUTPUT_DIR}/hyper_nm.json", "w", newline="") as f:
 #     json.dump([float(x) for x in final_params], f)
 # # g = jax.grad(logGP)(final_params)    # the params saved to hyper_nm.json
@@ -1141,7 +1141,7 @@ def grid_search():
             with open(f"{OUTPUT_DIR}/grid_search_results.json", "w") as f:
                 json.dump({"best": best, "runs": results}, f, indent=2)
     return best, results
-best, results = grid_search()
+# best, results = grid_search()
 
 # with open(f"{OUTPUT_DIR}/grid_search_results.json") as f:
 #     data = json.load(f)

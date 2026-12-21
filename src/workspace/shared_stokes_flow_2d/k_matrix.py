@@ -3,7 +3,7 @@ from jax import jit
 
 from kernel_functions import *
 
-ϵ = 1E-5
+ϵ = 1E-6
 
 def _strip(d):
     return {k: v for k, v in d.items() if k != "id"}

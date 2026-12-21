@@ -12,12 +12,12 @@ pts  = lambda d: jnp.stack([d["xcoord"], d["ycoord"]], axis=1)
 
 
 class Posterior:
-    def __init__(self, kmat, data, verbose=False):
+    def __init__(self, kmat, data, verbose=False, test_points=None):
         self.kmat, self.y, self.t, self.verbose = kmat, data.y, data.train, verbose
         self.n_test_x, self.n_test_y = 50, 50
         n_test = self.n_test_x * self.n_test_y
         n_test = 2500
-        self.x_test, self.y_test = self.t.points_grid(n_test, n_cols=self.n_test_x)
+        self.x_test, self.y_test = test_points if test_points is not None else self.t.points_grid(n_test, n_cols=self.n_test_x)
         self.u1_test = {"id":"u1",
                    "xcoord":self.x_test,
                    "ycoord":self.y_test}

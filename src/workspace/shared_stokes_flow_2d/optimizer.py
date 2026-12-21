@@ -9,22 +9,14 @@ from jax.scipy.linalg import solve_triangular
 
 from k_matrix import ϵ
 
-# theta_init = jnp.array([
-#     1.2, -1.2, -1.2,   # u1-u1
-#    1.2, -1.2, -1.2,   # u1-u2
-#     1.2, -1.2, -1.2,   # u2-u2
-#    0.0, -1.2, -1.2,   # u1-p
-#    0.0, -1.2, -1.2,   # u2-p
-#     1.2, -1.2, -1.2,   # p-p
-# ])
-
+# theta_ini
 theta_init = jnp.array([
-    1.4, -0.8, -0.8,   # u1-u1
-   1.4, -0.8, -0.8,   # u1-u2
-    1.4, -0.8, -0.8,   # u2-u2
-   0.0, -0.8, -0.8,   # u1-p
-   0.0, -0.8, -0.8,   # u2-p
-    1.4, -0.8, -0.8,   # p-p
+    1.4, -1.2, -1.2,   # u1-u1
+   1.4, -1.2, -1.2,   # u1-u2
+    1.4, -1.2, -1.2,   # u2-u2
+   0.0, -1.2, -1.2,   # u1-p
+   0.0, -1.2, -1.2,   # u2-p
+    1.4, -1.2, -1.2,   # p-p
 ])
 
 PARAM_BLOCKS = ["u1u1", "u1u2", "u2u2", "u1p", "u2p", "pp"]
@@ -73,7 +65,7 @@ class Optimizer:
         nll = 0.5 * v @ v + jnp.sum(jnp.log(jnp.diag(L))) + 0.5 * len(y) * jnp.log(2 * jnp.pi)
         return jnp.where(ok, nll, jnp.inf)
 
-    def run_nelder_mead(self, init_params, fun, maxiter=500, tol=1e-3):
+    def run_nelder_mead(self, init_params, fun, maxiter=500, tol=1e-5):
         iter_count = [0]
         def callback(xk):
             iter_count[0] += 1
@@ -131,7 +123,7 @@ class Optimizer:
         # self.check(final_params, "after L-BFGS")
         return final_params
 
-    def grid_search(self):
+    def grid_search(self, screen_iter=50, max_step=3.0):
         logGP, fun = self.logGP, self.fun
         print("grid searching INITIATED!!")
         def theta_grid(alpha, logl):
@@ -144,43 +136,53 @@ class Optimizer:
                     alpha, logl, logl,   # p-p
                     ])
         best = None      # (alpha, logl, nll)
-        results = []
+        results, candidates = [], []
+        alphas, logls = range(0, 16, 2), range(-28, -4, 2)
+        total_entries = len(alphas) * len(logls)
         done_marker = 0
-        total_entries = len(range(0, 16, 2)) + len(range(-28, -4, 2))
-        for i in range(0, 16, 2):
+        for i in alphas:
             print(f"running for alpha = {i*0.1}")
-            for j in range(-28,-4,2):
-                print(f"running for alpha = {i*0.1}")
+            for j in logls:
                 print(f"running for logl = {j*0.1}")
                 t0 = time.perf_counter()
                 alpha, logl = round(i*0.1, 1), round(j*0.1, 1)
                 theta_init = theta_grid(alpha, logl)
                 nll_before = float(logGP(theta_init))
-                theta_nm, _ = self.run_nelder_mead(theta_init, fun, maxiter=self.nm_iter, tol=1e-3)
+                theta_nm, _ = self.run_nelder_mead(theta_init, fun, maxiter=screen_iter, tol=1e-3)
                 nll_nm = float(logGP(theta_nm))
                 optimized_theta, nll_after = theta_nm, nll_nm
-                # theta_l, _ = self.run_lbfgs(theta_nm, self.logGP_safe, maxiter=500, tol=1e-3)
-                # nll_lb = float(logGP(theta_l))
-                # if nll_lb < nll_nm:
-                #     optimized_theta, nll_after = theta_l, nll_lb
-                # else:                                   # L-BFGS failed or got worse: keep NM
-                #     optimized_theta, nll_after = theta_nm, nll_nm
+
+                step = float(jnp.max(jnp.abs(optimized_theta - theta_init)))
+                if not jnp.isfinite(nll_after) or nll_after >= 1e11:
+                    reason = "K not positive definite"
+                elif nll_after >= nll_before:
+                    reason = "did not move"
+                elif step > max_step:
+                    reason = f"theta moved {step:.1f} (> {max_step})"
+                else:
+                    reason = None
+                exploded = reason is not None
+
                 run = {
                     "alpha": float(alpha),
                     "logl": float(logl),
                     "nll_before": nll_before,
                     "nll_after": nll_after,
+                    "exploded": exploded,
+                    "reason": reason,
                     "theta_before": [float(x) for x in theta_init],
                     "theta_after": [float(x) for x in optimized_theta],
                 }
                 results.append(run)
-                if best is None or nll_after < best["nll_after"]:
-                    best = run
-                print(f"   nll {nll_before:.2f} -> {nll_after:.2f}   best so far: "
-                      f"alpha={best['alpha']:.1f} logl={best['logl']:.1f} nll={best['nll_after']:.2f}"
-                      f"   [{time.perf_counter() - t0:.0f} s]")
+                if not exploded:
+                    candidates.append(run)
+                    candidates.sort(key=lambda r: r["nll_after"])
+                    if best is None or nll_after < best["nll_after"]:
+                        best = run
+                status = f"EXPLODED ({reason})" if exploded else "candidate"
+                print(f"   nll {nll_before:.2f} -> {nll_after:.2f}   {status}   [{time.perf_counter() - t0:.0f} s]")
                 with open(f"{self.outdir}/grid_search_results.json", "w") as f:
-                    json.dump({"best": best, "runs": results}, f, indent=2)
-                done_marker += 1 
-                print(f"grid search is {done_marker}/{total_entries} done!")
+                    json.dump({"best": best, "candidates": candidates, "runs": results}, f, indent=2)
+                done_marker += 1
+                print(f"grid search is {done_marker}/{total_entries} done!  ({len(candidates)} candidates so far)")
         return best, results

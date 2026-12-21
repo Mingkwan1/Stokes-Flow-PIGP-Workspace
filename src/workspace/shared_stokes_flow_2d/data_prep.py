@@ -4,6 +4,7 @@ import jax
 import jax.numpy as jnp
 from jax import jit, vmap, grad
 import jax.random as jrd
+import numpy as np
 
 jax.config.update("jax_enable_x64", True)
 
@@ -63,8 +64,9 @@ def points_grid(N=n_interior, n_cols=25):
     x_c = (jnp.arange(n_cols) + 0.5) / n_cols * L      # x in [0,L), no duplicate at L
     eta = ((jnp.arange(n_rows) + 0.5) / n_rows - 0.5) * (1 - 2*0.01)
     X, E = jnp.meshgrid(x_c, eta, indexing="ij")
-    x = jnp.asarray(X.ravel()[:N])
-    return x, E.ravel()[:N] 
+    idx = jnp.round(jnp.linspace(0, n_cols * n_rows - 1, N)).astype(int)   # drop the extra points evenly, not all from the last column
+    x = jnp.asarray(X.ravel()[idx])
+    return x, E.ravel()[idx]
 
 x_f, y_f = points_grid(N=n_interior, n_cols=25)
 
@@ -135,6 +137,7 @@ def make_wall(id_):
     return {"id": id_, "val": jnp.zeros(2*n_wall),
             "xcoord": jnp.concatenate([x_wall_sin, x_wall_sin]),
             "ycoord": jnp.concatenate([y_top_sin,  y_bot_sin])}
+
 u1_wall_sin, u2_wall_sin = make_wall("u1"), make_wall("u2")
 u_wall_sin = jnp.concatenate([u1_wall_sin["val"], u2_wall_sin["val"]])
 
@@ -144,7 +147,8 @@ def points_grid_sin(N, n_cols=25):
     eta = ((jnp.arange(n_rows) + 0.5) / n_rows - 0.5) * (1 - 2*0.01)   # fraction of local width
     X, E = jnp.meshgrid(x_c, eta, indexing="ij")
     Y = E * width(X)                                                   # only change vs. the straight channel
-    return jnp.asarray(X.ravel()[:N]), Y.ravel()[:N]
+    idx = jnp.round(jnp.linspace(0, n_cols * n_rows - 1, N)).astype(int)   # drop the extra points evenly, not all from the last column
+    return jnp.asarray(X.ravel()[idx]), Y.ravel()[idx]
 
 x_f_sin, y_f_sin = points_grid_sin(n_interior, n_cols=25)
 f1_interior_sin = {"id": "u1", "val": jnp.full_like(x_f_sin, F), "xcoord": x_f_sin, "ycoord": y_f_sin}
@@ -168,7 +172,7 @@ y = jnp.concatenate([
 
 
 class DataPrep:
-    def __init__(self, shape="sinusoidal", dim=DIMS, verbose=False):
+    def __init__(self, shape="sinusoidal", dim=DIMS, verbose=False, n_sparse=0, fem_cache=None):
         g, sfx = globals(), ("_sin" if shape == "sinusoidal" else "")
         self.shape, self.dim, self.verbose, self.y = shape, dim, verbose, y
         self.train = SimpleNamespace(a=a if sfx else 0.0, **{k: g[k + sfx] for k in (
@@ -176,3 +180,21 @@ class DataPrep:
             "f1_interior", "f2_interior", "s_interior", "coord_wall", "points_grid")})
         self.groups = [("u1", 2*n_wall), ("u2", 2*n_wall), ("Ru1", n_inlet), ("Ru2", n_inlet),
                        ("Rp", n_inlet), ("f1", n_interior), ("f2", n_interior), ("s", n_interior)]
+        self.sparse_pts = None
+        if n_sparse:
+            self.use_sparse(n_sparse, fem_cache)
+
+    def use_sparse(self, n, fem_cache, seed=0):
+        import fem_stokes
+        kx, ky = jrd.split(jrd.PRNGKey(seed))
+        xs = jrd.uniform(kx, (n,), minval=0.0, maxval=L)
+        ys = jrd.uniform(ky, (n,), minval=-0.49, maxval=0.49) * (W + 2*self.train.a*jnp.sin(2*jnp.pi*xs/L))
+        u1, u2, _ = fem_stokes.get(np.asarray(jnp.stack([xs, ys], axis=1)), fem_cache, refit=False,
+                                   L=float(L), a=float(self.train.a), avg_width=float(W),
+                                   eta=float(eta), body_force_x=float(F), nx=240, ny=64)
+        u1, u2 = jnp.asarray(u1), jnp.asarray(u2)
+        self.train.u1_wall = {"id": "u1", "val": u1, "xcoord": xs, "ycoord": ys}
+        self.train.u2_wall = {"id": "u2", "val": u2, "xcoord": xs, "ycoord": ys}
+        self.y = jnp.concatenate([u1, u2, self.y[len(u_wall):]])
+        self.groups[:2] = [("u1", n), ("u2", n)]
+        self.sparse_pts = np.asarray(jnp.stack([xs, ys], axis=1))
