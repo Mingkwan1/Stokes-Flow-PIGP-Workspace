@@ -420,7 +420,7 @@ def get_unsteady(sample_points, snap_steps, cache_path, *, refit=False, **kwargs
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser(description="FEM reference Stokes solve")
-    ap.add_argument("--out", default="outputs_2D/fem_reference.npz")
+    ap.add_argument("--out", default="src/workspace/shared_stokes_flow_2d/output/fem_reference.npz")
     ap.add_argument("--nx", type=int, default=240)
     ap.add_argument("--ny", type=int, default=64)
     args = ap.parse_args()

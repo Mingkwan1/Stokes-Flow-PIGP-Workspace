@@ -18,6 +18,6 @@ mkdir -p "$UV_CACHE_DIR" "$UV_PYTHON_INSTALL_DIR" "$UV_TOOL_DIR"
 
 nvidia-smi
 
-cd /work/jh250081a/n15005/Stokes-Flow-PIGP-Workspace
+cd /work/jh250081a/n15005/Stokes-Flow-PIGP-Workspace/src/workspace/shared_stokes_flow
 
-uv run python src/workspace/shared_stokes_flow/data_prep.py --shape sinusoidal --verbose  \
+uv run python main.py

@@ -16,6 +16,7 @@ src/workspace/outputs_unsteady_stokes_flow
 src/workspace/outputs_unsteady_stokes_flow_2
 src/workspace/cache_outputs
 src/workspace/_init_.py
+src/workspace/shared_stokes_flow_2d/output
 
 u_prediction.png
 
