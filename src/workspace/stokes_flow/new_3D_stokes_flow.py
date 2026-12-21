@@ -2,13 +2,14 @@ import jax
 import jax.numpy as jnp
 from jax import jit, vmap, grad
 import jax.random as jrd
+from pathlib import Path
 
 jax.config.update("jax_enable_x64", True)
 
 import matplotlib.pyplot as plt
 
-OUTPUT_DIR = "src/workspace/stokes_flow/new_output_3D/sin_"
-
+OUTPUT_DIR = Path("src/workspace/stokes_flow/new_output_3D/sin_")
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 # 1.) Creating points
 
 ## Parameters
