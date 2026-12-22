@@ -41,10 +41,10 @@ def main():
     p.add_argument("--shape", choices=SHAPES, default="sinusoidal")
     p.add_argument("--dim", type=int, choices=(DIMS,), default=DIMS)
     p.add_argument("--hyper_path", type=Path)
-    p.add_argument("--n_iter", type=int, default=200)
+    p.add_argument("--n_iter", type=int, default=2500)
     p.add_argument("--params", choices=PARAMS, default=PARAM_MODE)
     p.add_argument("--interior", choices=INTERIORS, default=INTERIOR)
-    p.add_argument("--sparse", type=int, nargs="?", const=100, default=0)      # number of velocity points replacing the wall
+    p.add_argument("--sparse", type=int, nargs="?", const=200, default=0)      # number of velocity points replacing the wall
     p.add_argument("-v", "--verbose", action="store_true")
     args = p.parse_args()
     if args.mode == "load" and args.hyper_path is None:
