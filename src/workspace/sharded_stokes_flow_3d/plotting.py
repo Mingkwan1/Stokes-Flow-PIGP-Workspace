@@ -48,6 +48,18 @@ class PlotCtx:
         fig.savefig(path, dpi=150)
         print(f"[plot] saved {path}")
 
+TITLE_GAP = 0.5            # blank strip in inches between title and plots, so the title can be cropped off
+
+def _fig_title(fig, text):
+    w, h = fig.get_size_inches()
+    H = h + TITLE_GAP + 0.4
+    fig.set_size_inches(w, H)
+    fig.get_layout_engine().set(rect=(0, 0, 1, h/H))
+    fig.suptitle(text, y=1 - 0.1/H, va="top", fontsize=16).set_in_layout(False)
+
+def _plane(v):
+    return "plane z = 0" if v == "y" else "plane y = 0"
+
 def _draw_map(ctx, fig, ax, F, symbol, title, diverging=True, cmap=None,
               mark_wall=False, log=False, vlim=None):
     F = np.asarray(F, dtype=np.float64)
@@ -192,6 +204,7 @@ def plot_all(ctx, pigp, fem=None):
         for name, symbol, div in FIELDS:
             f, ax = plt.subplots(1, 4, figsize=(22, 3.6), layout="constrained")
             _row_compare(ctx, f, ax, pigp[name][0], fem[name], symbol, name, div)
+            _fig_title(f, f"{symbol}: PIGP, reference, absolute error, relative error ({_plane(ctx.vlabel)})")
             ctx.save(f, f"{name}_vs_fem")
             plt.close(f)
 
@@ -203,6 +216,7 @@ def plot_all(ctx, pigp, fem=None):
         combined = "combined_fem"
 
     fig.get_layout_engine().set(w_pad=0.08, h_pad=0.08, wspace=0.04, hspace=0.04)
+    _fig_title(fig, f"PIGP, reference, absolute error, relative error ({_plane(ctx.vlabel)})")
     ctx.save(fig, combined)
     return fig
 
@@ -256,6 +270,7 @@ class Plotter:
         axes[1, 0].set_xlabel("$u^x$", fontsize=13)
         axes[1, 1].set_xlabel(f"$u^{v}$", fontsize=13)
         axes[0, 0].legend(frameon=False, loc="lower left")
+        _fig_title(fig, f"Velocity profiles along {v} ({_plane(v)})")
         path = self.outdir / f"profiles_{plane}.png"
         fig.savefig(path, dpi=200)
         print(f"[plot] saved {path}")
@@ -279,6 +294,7 @@ class Plotter:
         ax.set_ylabel("NLL")
         ax.grid(alpha=0.25)
         ax.legend(frameon=False)
+        _fig_title(fig, "Loss against iteration")
         path = self.outdir / "loss_history.png"
         fig.savefig(path, dpi=200)
         plt.close(fig)
@@ -294,11 +310,16 @@ class Plotter:
             NX=n_test_x, NY=n_test_y, L=L, a=self.t.a, avg_width=W,           # a=0: straight channel walls
             R_wall=np.asarray(self.t.coord_wall if plane == "xy" else self.t.coord_wall_xz),
             outdir=self.outdir, tag=plane, vlabel=plane[1],
-            sparse_pts=None if self.sparse_pts is None else self.sparse_pts[:, [0, 1 if plane == "xy" else 2]])
+            sparse_pts=None if self.sparse_pts is None else self._near_plane(plane))
         pigp = {"u_x": (np.asarray(u1_mean), np.asarray(u1_std)),
                 "u_y": (np.asarray(u2_mean), np.asarray(u2_std)),
                 "u_z": (np.asarray(u3_mean), np.asarray(u3_std))}
         plot_all(ctx, pigp, fem_data)
+
+    def _near_plane(self, plane, tol=0.1):
+        """Sparse points within tol of the drawn plane, so the maps don't show points from the rest of the pipe."""
+        i, j = (1, 2) if plane == "xy" else (2, 1)
+        return self.sparse_pts[np.abs(self.sparse_pts[:, j]) < tol][:, [0, i]]
 
     def show(self):
         """Opens every figure still open (the combined maps of both planes) at once."""
