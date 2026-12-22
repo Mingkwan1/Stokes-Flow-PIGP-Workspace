@@ -1,8 +1,8 @@
 import jax
 import jax.numpy as jnp
-from jax.scipy.linalg import solve_triangular
+from jax.scipy.linalg import solve_triangular, cho_solve
 
-from k_matrix import ϵ
+from k_matrix import ϵ, no_cross
 from kernel_functions import (rbf,
                               build_k_u1Ru1, build_k_u1Ru2, build_k_u1Ru3,
                               build_k_u2Ru1, build_k_u2Ru2, build_k_u2Ru3,
@@ -65,6 +65,7 @@ class Posterior:
                           [k(t13, X3, X1), k(t23, X3, X2), k(t33, X3, X3)]])
 
     def cal_posterior(self, final_params):
+        final_params = no_cross(final_params) # turn off to turn back to original
         y = self.y
         noise = jnp.ones_like(y)*ϵ
         K = self.kmat.build(final_params)
@@ -74,9 +75,12 @@ class Posterior:
         Q = self.build_Q(theta = final_params)
         L     = jnp.linalg.cholesky(K + jnp.diag(noise))
         assert jnp.all(jnp.isfinite(L)), "Cholesky failed: K + ϵI is not positive definite"
-        K_starstar = self.build_K_startstar(theta = final_params)
+        # only the diagonal of K** is needed for the std: rbf(x, x) = exp(theta0) for each velocity block
+        # (build_K_startstar gives the full matrix, 3n x 3n)
+        n = self.x_test.shape[0]
+        K_starstar_diag = jnp.concatenate([jnp.full(n, jnp.exp(final_params[i])) for i in (0, 12, 20)])
         # α = K \ δ f = L^t \ (L | δ f)
-        α = jnp.linalg.solve(L.transpose(), jnp.linalg.solve(L, y))
+        α = cho_solve((L, True), y)
 
         # μpost = μ(x*) + (K*)^t K \ δy(x) = μ(x*) + (K*)^t . α
         μpost = Q @ α
@@ -85,7 +89,6 @@ class Posterior:
         # W_ij  = v_i . v_j
         # v_i   = (L | c_i) ; c_i the i-th column of K*, i-th row of (K*)^t
         V     = solve_triangular(L, Q.T, lower=True)
-        Kpost = K_starstar - V.T @ V
-        std  = jnp.sqrt(jnp.clip(jnp.diag(Kpost), 0.0))
-        n = self.x_test.shape[0]
+        Kpost_diag = K_starstar_diag - jnp.sum(V * V, axis=0)       # = diag(K** - V.T @ V)
+        std  = jnp.sqrt(jnp.clip(Kpost_diag, 0.0))
         return (μpost[:n], std[:n]), (μpost[n:2*n], std[n:2*n]), (μpost[2*n:], std[2*n:])

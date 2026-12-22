@@ -66,15 +66,20 @@ class Optimizer:
         return jnp.where(ok, nll, jnp.inf)
 
     def run_nelder_mead(self, init_params, fun, maxiter=500, tol=1e-5):
-        iter_count = [0]
+        iter_count, evals, self.history = [0], [], []
+        def fun_rec(th):
+            v = fun(th)
+            jax.debug.callback(lambda x: evals.append(float(x)), v)
+            return v
         def callback(xk):
             iter_count[0] += 1
+            self.history.append(min(evals))      # best NLL so far
             msg = f"Nelder-Mead Iteration {iter_count[0]}"
             if self.verbose and iter_count[0] % 10 == 0:
                 msg += f"   value {float(fun(xk)):.4f}"
             print(msg, flush=True)
         solver = jaxopt.ScipyMinimize(
-            fun=fun,
+            fun=fun_rec,
             method="Nelder-Mead",
             tol=tol,
             maxiter=maxiter,

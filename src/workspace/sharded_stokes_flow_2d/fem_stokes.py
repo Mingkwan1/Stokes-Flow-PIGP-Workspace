@@ -201,7 +201,11 @@ def solve(sample_points, *, L, a, avg_width, eta, body_force_x,
     u, pr = x[:nu], x[nu:]
 
     # ---- sample -----------------------------------------------------------
-    pts = np.asarray(sample_points).T          # (2, N)
+    pts = np.array(sample_points, dtype=float).T          # (2, N)
+    # the mesh wall is straight segments, so points exactly on the curved wall are moved onto it
+    xv = np.linspace(0.0, L, nx + 1)
+    half = np.interp(pts[0], xv, wid(xv)) / 2 * (1 - 1e-10)
+    pts[1] = np.clip(pts[1], -half, half)
 
     def _sample(basis, vals, chunk=250):
         itp = basis.interpolator(vals)         # brute-force search: chunk it

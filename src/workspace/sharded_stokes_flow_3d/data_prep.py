@@ -11,6 +11,14 @@ jax.config.update("jax_enable_x64", True)
 DIMS = 3
 SHAPES = ("pipe", "sinusoidal")
 
+# Layout of the interior (f, s) points. Change it here or with --interior on the command line.
+#   "grid"    your rings: every x-station has the same 4 radii and 8 angles
+#   "halton"  same number of points, scattered (scrambled Halton): each point has its own x, radius and angle
+# With "grid", a velocity that wiggles between the repeated radii satisfies every constraint, and minimizing
+# the NLL drives theta into that wiggly (wrong) flow. "halton" leaves no such gap.
+INTERIORS = ("grid", "halton")
+INTERIOR = "halton"
+
 # 1.) Creating points
 
 ## Parameters
@@ -26,8 +34,8 @@ def width(x, a=a):
 def radius(x, a=a):
     return width(x, a)/2
 ## 1.1) Wall points
-n_wall = 20 # 320
-n_theta = 16
+n_wall = 28 # 392
+n_theta = 14
 
 x_u_b, boundary_theta = jnp.meshgrid(jnp.linspace(0.0, L, n_wall),
                                      jnp.linspace(0.0, 2*jnp.pi, n_theta, endpoint=False),
@@ -48,8 +56,8 @@ u_wall = jnp.concatenate([u1_wall["val"], u2_wall["val"], u3_wall["val"]])
 
 ## 1.2) Interior points (f,s)
 n_interior = 25
-n_ring = 4
-n_points_ring = 8
+n_ring = 5
+n_points_ring = 6
 
 def grid_interior(nx, nr, nt, margin=0.99, a=a):
     """Structured points inside the pipe: nx stations along x, nr rings, nt angles per ring."""
@@ -62,6 +70,22 @@ def grid_interior(nx, nr, nt, margin=0.99, a=a):
     return jnp.stack([X, r*jnp.cos(T), r*jnp.sin(T)], axis=-1).reshape(-1, 3)
 
 R_f = grid_interior(n_interior, n_ring, n_points_ring, 0.98)        # (N, 3)
+
+def halton_interior(n, margin=0.99, a=a, seed=0):
+    """n scattered points inside the pipe: x uniform in [0, L), uniform over the cross-section area."""
+    from scipy.stats import qmc
+    h = jnp.asarray(qmc.Halton(d=3, scramble=True, seed=seed).random(n))
+    x = h[:, 0] * L
+    r = jnp.sqrt(h[:, 1]) * margin * radius(x, a)
+    t = 2*jnp.pi * h[:, 2]
+    return jnp.stack([x, r*jnp.cos(t), r*jnp.sin(t)], axis=1)
+
+def make_interior(R):
+    x, y, z = R[:, 0], R[:, 1], R[:, 2]
+    return ({"id": "u1", "val": jnp.full_like(x, F), "xcoord": x, "ycoord": y, "zcoord": z},
+            {"id": "u2", "val": jnp.zeros_like(x), "xcoord": x, "ycoord": y, "zcoord": z},
+            {"id": "u3", "val": jnp.zeros_like(x), "xcoord": x, "ycoord": y, "zcoord": z},
+            {"id": "s",  "val": jnp.zeros_like(x), "xcoord": x, "ycoord": y, "zcoord": z})
 x_f, y_f, z_f = R_f[:, 0], R_f[:, 1], R_f[:, 2]
 
 coor_interior = jnp.stack([x_f, y_f, z_f], axis=1)
@@ -87,17 +111,16 @@ s_interior = {"id": "s", "val": s_interior,
 
 ## 1.3) Inlet points (Ru, Rp)
 
-NR_DISK = 6
-NT_DISK = 8
+N_DISK = 219
 R0 = radius(0.0)
 DISK_MARGIN = 0.98
 
-radial, theta_around_disk = jnp.meshgrid(jnp.linspace(-DISK_MARGIN*R0, DISK_MARGIN*R0, NR_DISK),
-                                         jnp.linspace(0.0, jnp.pi, NT_DISK, endpoint=False),
-                                         indexing="ij")
+k_disk = jnp.arange(N_DISK)
+radial = DISK_MARGIN * R0 * jnp.sqrt((k_disk + 0.5) / N_DISK)
+theta_around_disk = k_disk * jnp.pi * (3 - jnp.sqrt(5.0))      # golden angle
 R_disk = jnp.stack([jnp.zeros_like(radial),
                     radial * jnp.cos(theta_around_disk),
-                    radial * jnp.sin(theta_around_disk)], axis=-1).reshape(-1, 3)
+                    radial * jnp.sin(theta_around_disk)], axis=-1)
 R_dSu = R_disk
 R_sp  = R_disk
 
@@ -129,7 +152,7 @@ y = jnp.concatenate([
     s_interior["val"],
 ])
 
-# Straight pipe (a = 0): same layout as above. R(0) = W/2 for both shapes, so the inlet disk is shared.
+# Straight pipe (a = 0): same layout as above.
 R_wall_pipe = jnp.stack([x_u_b,
                          radius(x_u_b, 0.0) * jnp.cos(boundary_theta),
                          radius(x_u_b, 0.0) * jnp.sin(boundary_theta)], axis=-1).reshape(-1, 3)
@@ -142,6 +165,11 @@ f2_interior_pipe = {"id": "u2", "val": u2_f_interior, "xcoord": x_fp, "ycoord": 
 f3_interior_pipe = {"id": "u3", "val": u3_f_interior, "xcoord": x_fp, "ycoord": y_fp, "zcoord": z_fp}
 s_interior_pipe  = {"id": "s",  "val": s_interior["val"], "xcoord": x_fp, "ycoord": y_fp, "zcoord": z_fp}
 u1_inlet_pipe, u2_inlet_pipe, u3_inlet_pipe, p_inlet_pipe = u1_inlet, u2_inlet, u3_inlet, p_inlet
+
+# scattered interior points, same count as the rings
+f1_interior_halton, f2_interior_halton, f3_interior_halton, s_interior_halton = make_interior(halton_interior(R_f.shape[0], 0.98))
+f1_interior_halton_pipe, f2_interior_halton_pipe, f3_interior_halton_pipe, s_interior_halton_pipe = make_interior(
+    halton_interior(R_f.shape[0], 0.98, a=0.0))
 
 # wall points on the z = 0 plane, drawn on the maps
 coord_wall      = np.asarray(R_wall)[np.abs(np.asarray(R_wall[:, 2])) < 1e-9, :2]
@@ -165,12 +193,14 @@ def points_grid_pipe(N, n_cols=25):
 
 
 class DataPrep:
-    def __init__(self, shape="sinusoidal", dim=DIMS, verbose=False, n_sparse=0, fem_cache=None):
+    def __init__(self, shape="sinusoidal", dim=DIMS, verbose=False, n_sparse=0, fem_cache=None, interior=INTERIOR):
         g, sfx = globals(), ("_pipe" if shape == "pipe" else "")
-        self.shape, self.dim, self.verbose, self.y = shape, dim, verbose, y
+        isfx = ("_halton" if interior == "halton" else "") + sfx
+        self.shape, self.dim, self.verbose, self.y, self.interior = shape, dim, verbose, y, interior
         self.train = SimpleNamespace(a=0.0 if sfx else a, **{k: g[k + sfx] for k in (
             "u1_wall", "u2_wall", "u3_wall", "u1_inlet", "u2_inlet", "u3_inlet", "p_inlet",
-            "f1_interior", "f2_interior", "f3_interior", "s_interior", "coord_wall", "coord_wall_xz", "points_grid")})
+            "coord_wall", "coord_wall_xz", "points_grid")},
+            **{k: g[k + isfx] for k in ("f1_interior", "f2_interior", "f3_interior", "s_interior")})
         nw, ni, nf = u1_wall["xcoord"].size, p_inlet["xcoord"].size, f1_interior["xcoord"].size
         self.groups = [("u1", nw), ("u2", nw), ("u3", nw),
                        ("Ru1", ni), ("Ru2", ni), ("Ru3", ni), ("Rp", ni),

@@ -2,7 +2,8 @@ import jax
 import jax.numpy as jnp
 from jax.scipy.linalg import solve_triangular
 
-from k_matrix import ϵ
+from data_prep import L, W
+from k_matrix import ϵ, no_cross  
 from kernel_functions import (rbf, build_k_u1Ru1, build_k_u1Ru2, build_k_u2Ru1, build_k_u2Ru2,
                               build_k_u1Rp, build_k_u2Rp, build_k_u1f1, build_k_u1f2,
                               build_k_u2f1, build_k_u2f2, build_k_u1s, build_k_u2s)
@@ -15,7 +16,10 @@ class Posterior:
     def __init__(self, kmat, data, verbose=False, test_points=None):
         self.kmat, self.y, self.t, self.verbose = kmat, data.y, data.train, verbose
         self.n_test_x, self.n_test_y = 50, 50
-        n_test = self.n_test_x * self.n_test_y
+        # X, E = jnp.meshgrid(jnp.linspace(0.0, L, self.n_test_x), jnp.linspace(-0.5, 0.5, self.n_test_y), indexing="ij")
+        # Y = E * (W + 2*self.t.a*jnp.sin(2*jnp.pi*X/L))      # E = +-0.5 is the wall, X = 0 and L the inlet and outlet
+        # self.x_test, self.y_test = test_points if test_points is not None else (X.ravel(), Y.ravel())
+        # n_test = self.n_test_x * self.n_test_y
         n_test = 2500
         self.x_test, self.y_test = test_points if test_points is not None else self.t.points_grid(n_test, n_cols=self.n_test_x)
         self.u1_test = {"id":"u1",
@@ -51,6 +55,7 @@ class Posterior:
                           [k(theta[3:6], X2, X1), k(theta[6:9], X2, X2)]])
 
     def cal_posterior(self, final_params):
+        final_params = no_cross(final_params) # turn off to turn back to original
         y = self.y
         noise = jnp.ones_like(y)*ϵ
         K = self.kmat.build(final_params)

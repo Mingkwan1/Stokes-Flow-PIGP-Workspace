@@ -15,10 +15,10 @@ import jax.numpy as jnp
 import numpy as np
 
 _t_import = time.perf_counter()
-from data_prep import DIMS, SHAPES, DataPrep
+from data_prep import DIMS, INTERIOR, INTERIORS, SHAPES, DataPrep
 from diagnostic import Diagnostics
 from k_matrix import KMatrix, ϵ
-from optimizer import OPTIMIZER, OPTIMIZERS, Optimizer, theta_init
+from optimizer import PARAM_MODE, PARAMS, Optimizer, theta_init
 from plotting import Plotter
 from posterior import Posterior
 
@@ -41,8 +41,9 @@ def main():
     p.add_argument("--shape", choices=SHAPES, default="sinusoidal")
     p.add_argument("--dim", type=int, choices=(DIMS,), default=DIMS)
     p.add_argument("--hyper_path", type=Path)
-    p.add_argument("--nm_iter", type=int, default=500)
-    p.add_argument("--optimizer", choices=OPTIMIZERS, default=OPTIMIZER)
+    p.add_argument("--n_iter", type=int, default=100)
+    p.add_argument("--params", choices=PARAMS, default=PARAM_MODE)
+    p.add_argument("--interior", choices=INTERIORS, default=INTERIOR)
     p.add_argument("--sparse", action=argparse.BooleanOptionalAction, default=False)
     p.add_argument("-v", "--verbose", action="store_true")
     args = p.parse_args()
@@ -54,9 +55,8 @@ def main():
 
     with step("Data"):
         data = DataPrep(args.shape, args.dim, args.verbose, n_sparse=40 if args.sparse else 0,
-                        fem_cache=HERE / "output" / f"fem_sparse_{args.shape}.npz")
-    OUTPUT_DIR = HERE / "output" / (f"{datetime.now():%Y%m%d}_N_train{len(data.y)}_{args.shape}_{args.mode}_{args.nm_iter}"
-                                    + ("" if args.optimizer == "nm" else f"_{args.optimizer}")
+                        fem_cache=HERE / "output" / f"fem_sparse_{args.shape}.npz", interior=args.interior)
+    OUTPUT_DIR = HERE / "output" / (f"{datetime.now():%Y%m%d}_N_train{len(data.y)}_{args.shape}_{args.mode}_{args.params}_{args.interior}_{args.n_iter}"
                                     + ("_sparse" if args.sparse else ""))
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     diag = Diagnostics(data.groups, data.y, args.verbose, OUTPUT_DIR)
@@ -67,8 +67,9 @@ def main():
         kmat.check(theta_init, "theta_init")
 
     with step(f"Optimization ({args.mode})"):
-        opt = Optimizer(kmat, data, OUTPUT_DIR, args.verbose, nm_iter=args.nm_iter, method=args.optimizer)
-        th0 = theta_init
+        opt = Optimizer(kmat, data, OUTPUT_DIR, args.verbose, n_iter=args.n_iter,
+                        params=args.params)
+        th0 = opt.theta_start
         if args.mode == "single":
             final_params = opt.run()
         elif args.mode == "grid":
@@ -102,8 +103,10 @@ def main():
         refs.update({f"{k}_{plane}": fem[k] for k in ("u_x", "u_y", "u_z")})
     with step("Summary"):
         diag.save_summary(OUTPUT_DIR / "report.json", opt.logGP, th0, final_params, means, refs,
-                          epsilon=float(ϵ), maxiter=args.nm_iter, optimizer=args.optimizer, timings=timings)
+                          epsilon=float(ϵ), maxiter=args.n_iter, params=args.params, interior=args.interior,
+                          timings=timings)
     print(f"\n[time] total {sum(timings.values()):.1f} s   output: {OUTPUT_DIR}")
+    plot.show()          # xy and xz windows together, after everything is saved; not counted in the timings
 
 
 if __name__ == "__main__":

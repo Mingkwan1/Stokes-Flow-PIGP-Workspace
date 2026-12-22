@@ -4,30 +4,71 @@ import time
 import jax
 import jax.numpy as jnp
 import jaxopt
+import numpy as np
+import optax
 from jax import jit
 from jax.scipy.linalg import solve_triangular
 
 from k_matrix import ϵ
 
-# Which optimizer run() uses. Change it here or with --optimizer on the command line.
-#   "nm"        Nelder-Mead only
-#   "lbfgs"     L-BFGS only (on logGP_safe)
-#   "nm+lbfgs"  Nelder-Mead, then L-BFGS from its result
-OPTIMIZERS = ("nm", "lbfgs", "nm+lbfgs")
-OPTIMIZER = "nm"
+ADAM_LR = 5e-2        # Fujita used 1e-3
 
+# Which hyperparameters the optimizer moves. Change it here or with --params on the command line.
+#   "full"    all 40 entries of theta (6 u-u blocks, 3 u-p blocks, p-p)
+#   "indep"   16: (gamma, lx, ly, lz) of u1u1, u2u2, u3u3, pp. The 6 cross blocks get amplitude e^CROSS_OFF,
+#             i.e. independent priors (Fujita's thesis; suggested in Molina et al. Sec. 2)
+#   "axisym"  9: (gamma, lx, lr) of u1u1, u2u2 = u3u3, pp with ly = lz = lr, cross blocks off.
+#             The pipe is round, so u_y / u_z and the y / z directions are interchangeable
+# theta stays 40 numbers everywhere else (kernel, K, posterior, hyper_*.json): z -> theta_from_z(z) -> logGP
+PARAMS = ("full", "indep", "axisym")
+PARAM_MODE = "axisym"
+CROSS_OFF = -20.0
+
+def theta_from_z(z, mode):
+    if mode == "full":
+        return z
+    off = jnp.array([CROSS_OFF, 0.0, 0.0, 0.0])
+    if mode == "indep":
+        u1, u2, u3, p = z[0:4], z[4:8], z[8:12], z[12:16]
+    else:
+        r = lambda i: jnp.stack([z[i], z[i + 1], z[i + 2], z[i + 2]])
+        u1, u2, p = r(0), r(3), r(6)
+        u3 = u2
+    return jnp.concatenate([u1, off, off, u2, off, u3, off, off, off, p])
+
+def z_from_theta(theta, mode):
+    if mode == "full":
+        return theta
+    if mode == "indep":
+        return jnp.concatenate([theta[0:4], theta[12:16], theta[20:24], theta[36:40]])
+    return jnp.array([theta[0], theta[1], theta[2], theta[12], theta[13], theta[14], theta[36], theta[37], theta[38]])
+
+# Fujita's start
 theta_init = jnp.array([
-    1.2, -1.2, -1.2, -1.2,   # u1-u1 alpha lx ly lz
-   1.2, -1.2, -1.2, -1.2,  # u1-u2
-   1.2, -1.2, -1.2, -1.2,  # u1-u3
-    1.2, -1.2, -1.2, -1.2,   # u2-u2
-    1.2, -1.2, -1.2, -1.2,   # u2-u3
-    1.2, -1.2, -1.2, -1.2,   # u3-u3
-   0.0, -1.2, -1.2,-1.2,   # u1-p
-   0.0, -1.2, -1.2, -1.2,  # u2-p
-   0.0, -1.2, -1.2, -1.2,  # u3-p
-    1.2, -1.2, -1.2, -1.2,   # p-p
+    0.0, -0.5, -0.5, -0.5,   # u1-u1 alpha lx ly lz
+    0.0, -0.5, -0.5, -0.5,   # u1-u2
+    0.0, -0.5, -0.5, -0.5,   # u1-u3
+    0.0, -0.5, -0.5, -0.5,   # u2-u2
+    0.0, -0.5, -0.5, -0.5,   # u2-u3
+    0.0, -0.5, -0.5, -0.5,   # u3-u3
+    0.0, -0.5, -0.5, -0.5,   # u1-p
+    0.0, -0.5, -0.5, -0.5,   # u2-p
+    0.0, -0.5, -0.5, -0.5,   # u3-p
+    0.0, -0.5, -0.5, -0.5,   # p-p
 ])
+
+# theta_init = jnp.array([
+#     1.2, -1.2, -1.2, -1.2,   # u1-u1 alpha lx ly lz
+#    1.2, -1.2, -1.2, -1.2,  # u1-u2
+#    1.2, -1.2, -1.2, -1.2,  # u1-u3
+#     1.2, -1.2, -1.2, -1.2,   # u2-u2
+#     1.2, -1.2, -1.2, -1.2,   # u2-u3
+#     1.2, -1.2, -1.2, -1.2,   # u3-u3
+#    0.0, -1.2, -1.2,-1.2,   # u1-p
+#    0.0, -1.2, -1.2, -1.2,  # u2-p
+#    0.0, -1.2, -1.2, -1.2,  # u3-p
+#     1.2, -1.2, -1.2, -1.2,   # p-p
+# ])
 
 # theta_init = jnp.array([
 #     1.4, -0.8, -0.8,   # u1-u1
@@ -54,14 +95,20 @@ def report_theta(theta):
 
 
 class Optimizer:
-    def __init__(self, kmat, data, outdir, verbose=False, theta_init=theta_init, nm_iter=500, method=OPTIMIZER):
+    def __init__(self, kmat, data, outdir, verbose=False, theta_init=theta_init, n_iter=500,
+                 params=PARAM_MODE):
         self.kmat, self.y, self.outdir, self.verbose, self.theta_init = kmat, data.y, outdir, verbose, theta_init
-        self.nm_iter, self.method = nm_iter, method
+        self.n_iter, self.params = n_iter, params
         self.history, self.last_history = [], []      # NLL per iteration, for the loss plot
         self.logGP, self.logGP_safe = jit(self._logGP), jit(self._logGP_safe)
         self.fun = lambda th: self.logGP(jax.lax.stop_gradient(th))
-        print(f"This is the initial value of logGP {self.fun(theta_init)}")
-        print(f"Initial value: {float(self.fun(theta_init)):.4e}")
+        self.to_theta = lambda z: theta_from_z(z, params)
+        self.fun_z = lambda z: self.logGP_safe(self.to_theta(z))
+        self.z_init = z_from_theta(theta_init, params)
+        self.theta_start = self.to_theta(self.z_init)        # = theta_init with the cross blocks off unless "full"
+        print(f"[params] {params}: optimizing {len(self.z_init)} hyperparameters")
+        print(f"This is the initial value of logGP {self.fun(self.theta_start)}")
+        print(f"Initial value: {float(self.fun(self.theta_start)):.4e}")
 
     def _logGP(self, theta):
         y = self.y
@@ -86,57 +133,23 @@ class Optimizer:
         nll = 0.5 * v @ v + jnp.sum(jnp.log(jnp.diag(L))) + 0.5 * len(y) * jnp.log(2 * jnp.pi)
         return jnp.where(ok, nll, jnp.inf)
 
-    def run_nelder_mead(self, init_params, fun, maxiter=500, tol=1e-3):
-        iter_count, evals, hist = [0], [], []
-        def fun_rec(th):
-            # records every NLL evaluation (works under jaxopt's jit); NM's best value at an iteration
-            # is the lowest NLL evaluated so far, so the loss history needs no extra evaluations
-            v = fun(th)
-            jax.debug.callback(lambda x: evals.append(float(x)), v)
-            return v
-        def callback(xk):
-            iter_count[0] += 1
-            hist.append(min(evals))
-            msg = f"Nelder-Mead Iteration {iter_count[0]}"
-            if self.verbose and iter_count[0] % 10 == 0:
-                msg += f"   value {hist[-1]:.4f}"
-            print(msg, flush=True)
-        solver = jaxopt.ScipyMinimize(
-            fun=fun_rec,
-            method="Nelder-Mead",
-            tol=tol,
-            maxiter=maxiter,
-            callback=callback,
-            options={"adaptive": True},
-        )
-        res = solver.run(init_params)
-        self.last_history = evals[:1] + hist          # iteration 0 = the start
-        if self.verbose:
-            s = res.state
-            print(f"[NM] success {bool(s.success)}  iters {int(s.iter_num)}  f evals {int(s.num_fun_eval)}  value {float(s.fun_val):.4f}")
-        return res.params, res.state
-
-    def run_lbfgs(self, init_params, fun, maxiter=200, tol=1e-5):
-        solver = jaxopt.LBFGS(
-            fun=fun,
-            maxiter=maxiter,
-            tol=tol,
-            stop_if_linesearch_fails=True
-        )
-        # same as solver.run, but one update at a time so the NLL of every iteration is kept
+    def run_adam(self, init_params, fun, maxiter=200):
+        solver = jaxopt.OptaxSolver(fun=fun, opt=optax.adam(ADAM_LR), maxiter=maxiter)
         params, state = init_params, solver.init_state(init_params)
         update = jax.jit(solver.update)
-        self.last_history = [float(state.value)]
-        for _ in range(maxiter):
-            params, state = update(params, state)
-            self.last_history.append(float(state.value))
-            if float(state.error) <= tol or bool(state.failed_linesearch):
+        self.last_history, best = [], (float("inf"), init_params)
+        for i in range(maxiter):
+            new_params, state = update(params, state)
+            value = float(state.value)                # NLL at params, before this step
+            print(f"Adam Iteration {i + 1}   value {value:.4f}", flush=True)
+            if not (np.isfinite(value) and bool(jnp.all(jnp.isfinite(new_params)))):
+                print("Adam stopped: K is not positive definite")
                 break
-        res = jaxopt.OptStep(params=params, state=state)
-        if self.verbose:
-            s = res.state
-            print(f"[L-BFGS] iters {int(s.iter_num)}  value {float(s.value):.4f}  |grad| {float(s.error):.3e}  line search failed {bool(s.failed_linesearch)}")
-        return res.params, res.state
+            self.last_history.append(value)
+            if value < best[0]:
+                best = (value, params)
+            params = new_params
+        return best[1], state
 
     def check(self, theta, label):
         if not self.verbose:
@@ -151,31 +164,21 @@ class Optimizer:
             json.dump(self.history, f)
 
     def benchmark(self, n_evals):
-        self.fun(self.theta_init)                     # compile
+        self.fun(self.theta_start)                     # compile
         t = time.time()
         for k in range(10):
-            float(self.fun(self.theta_init + 0.01 * k))
+            float(self.fun(self.theta_start + 0.01 * k))
         per_eval = (time.time() - t) / 10
-        print(f"{per_eval:.3f} s/eval  ->  grid ≥ {n_evals * per_eval / 3600:.1f} h (more if NM keeps hitting non-PD K)")
+        print(f"{per_eval:.3f} s/eval  ->  grid ~ {n_evals * per_eval / 3600:.1f} h")
 
     def run(self):
-        final_params = self.theta_init
-        if self.method in ("nm", "nm+lbfgs"):
-            final_params, _ = self.run_nelder_mead(final_params, self.fun, maxiter=self.nm_iter, tol=1e-3)
-            self.history.append({"label": "Nelder-Mead", "start": 0, "values": self.last_history})
-            print("NM optimization done!")
-            with open(f"{self.outdir}/hyper_nm.json", "w", newline="") as f:
-                json.dump([float(x) for x in final_params], f)
-            self.check(final_params, "after NM")
-
-        if self.method in ("lbfgs", "nm+lbfgs"):
-            final_params, _ = self.run_lbfgs(final_params, self.logGP_safe, maxiter=200, tol=1e-5)
-            start = len(self.history[-1]["values"]) - 1 if self.history else 0
-            self.history.append({"label": "L-BFGS", "start": start, "values": self.last_history})
-            print("LBFGS optimization done!")
-            with open(f"{self.outdir}/hyper_lbfgs.json", "w", newline="") as f:
-                json.dump([float(x) for x in final_params], f)
-            self.check(final_params, "after L-BFGS")
+        z, _ = self.run_adam(self.z_init, self.fun_z, maxiter=self.n_iter)
+        final_params = self.to_theta(z)
+        self.history.append({"label": "Adam", "start": 0, "values": self.last_history})
+        print("Adam optimization done!")
+        with open(f"{self.outdir}/hyper_adam.json", "w", newline="") as f:
+            json.dump([float(x) for x in final_params], f)
+        self.check(final_params, "after Adam")
         self.save_history()
         return final_params
 
@@ -199,7 +202,7 @@ class Optimizer:
         results, candidates = [], []
         alphas, logls = range(0, 16, 2), range(-28, -4, 2)
         total_entries = len(alphas) * len(logls)
-        self.benchmark(total_entries * (len(self.theta_init) + 1 + 2 * screen_iter))
+        self.benchmark(total_entries * 4 * screen_iter)
         done_marker = 0
         for i in alphas:
             print(f"running for alpha = {i*0.1}")
@@ -207,13 +210,15 @@ class Optimizer:
                 print(f"running for logl = {j*0.1}")
                 t0 = time.perf_counter()
                 alpha, logl = round(i*0.1, 1), round(j*0.1, 1)
-                theta_init = theta_grid(alpha, logl)
+                z0 = z_from_theta(theta_grid(alpha, logl), self.params)     # unless "full": cross blocks off
+                theta_init = self.to_theta(z0)
                 nll_before = float(logGP(theta_init))
-                theta_nm, _ = self.run_nelder_mead(theta_init, fun, maxiter=screen_iter, tol=1e-3)
-                nll_nm = float(logGP(theta_nm))
-                optimized_theta, nll_after = theta_nm, nll_nm
+                z_adam, _ = self.run_adam(z0, self.fun_z, maxiter=screen_iter)
+                theta_adam = self.to_theta(z_adam)
+                nll_adam = float(logGP(theta_adam))
+                optimized_theta, nll_after = theta_adam, nll_adam
 
-                step = float(jnp.max(jnp.abs(optimized_theta - theta_init)))
+                step = float(jnp.max(jnp.abs(z_adam - z0)))
                 if not jnp.isfinite(nll_after) or nll_after >= 1e11:
                     reason = "K not positive definite"
                 elif nll_after >= nll_before:

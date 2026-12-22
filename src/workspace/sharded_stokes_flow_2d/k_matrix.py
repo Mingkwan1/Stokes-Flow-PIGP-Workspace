@@ -84,6 +84,10 @@ def build_K_jit(u1_wall, u2_wall, u1_inlet, u2_inlet, f1_interior, f2_interior, 
     ])
     return K
 
+def no_cross(theta):
+    # u1-u2, u1-p, u2-p amplitudes: exp(-inf) = 0
+    return theta.at[jnp.array([3, 9, 12])].set(-jnp.inf)
+
 def build_K(u1_wall, u2_wall, u1_inlet, u2_inlet,
             f1_interior, f2_interior, s_interior, theta):
     return build_K_jit(*map(_strip, (u1_wall, u2_wall, u1_inlet, u2_inlet,
@@ -115,6 +119,7 @@ class KMatrix:
         self.t, self.verbose, self.diag = data.train, verbose, diag
 
     def build(self, theta):
+        theta = no_cross(theta)
         t = self.t
         return build_K(t.u1_wall, t.u2_wall, t.u1_inlet, t.u2_inlet, t.f1_interior, t.f2_interior, t.s_interior, theta=theta)
 

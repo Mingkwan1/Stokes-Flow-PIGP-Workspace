@@ -242,7 +242,7 @@ def build_k_u3Ru3(u3_wall, u3_inlet, theta):
         in_axes=(None, 0, None),)(theta_u3u3, X, Xp + eL)
     return k_u3Ru3
 
-def build_k_u1Rp(u1_wall, u2_inlet, theta):
+def build_k_u1Rp(u1_wall, p_inlet, theta):
     X = jnp.stack([u1_wall["xcoord"], u1_wall["ycoord"], u1_wall["zcoord"]], axis=1)
     Xp = jnp.stack([p_inlet["xcoord"], p_inlet["ycoord"], p_inlet["zcoord"]], axis=1)
     theta_u1p = theta[24:28] # u1-p hyperparameters
@@ -255,7 +255,7 @@ def build_k_u1Rp(u1_wall, u2_inlet, theta):
     return k_u1Rp
 
 
-def build_k_u2Rp(u2_wall, u2_inlet, theta):
+def build_k_u2Rp(u2_wall, p_inlet, theta):
     X = jnp.stack([u2_wall["xcoord"], u2_wall["ycoord"], u2_wall["zcoord"]], axis=1)
     Xp = jnp.stack([p_inlet["xcoord"], p_inlet["ycoord"], p_inlet["zcoord"]], axis=1)
     theta_u2p = theta[28:32] # u2-p hyperparameters

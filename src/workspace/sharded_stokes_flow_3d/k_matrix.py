@@ -112,11 +112,16 @@ def build_K(u1_wall, u2_wall, u3_wall, u1_inlet, u2_inlet, u3_inlet, p_inlet,
 # Let's finish this by tonight 
 
 
+def no_cross(theta):
+    # u1-u2, u1-u3, u2-u3, u1-p, u2-p, u3-p amplitudes: exp(-inf) = 0
+    return theta.at[jnp.array([4, 8, 16, 24, 28, 32])].set(-jnp.inf)
+
 class KMatrix:
     def __init__(self, data, verbose=False, diag=None):
         self.t, self.verbose, self.diag = data.train, verbose, diag
 
     def build(self, theta):
+        theta = no_cross(theta) # turn off to turn back to original
         t = self.t
         return build_K(t.u1_wall, t.u2_wall, t.u3_wall, t.u1_inlet, t.u2_inlet, t.u3_inlet, t.p_inlet,
                        t.f1_interior, t.f2_interior, t.f3_interior, t.s_interior, theta)

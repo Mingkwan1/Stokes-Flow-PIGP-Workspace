@@ -260,7 +260,7 @@ class Plotter:
         fig.savefig(path, dpi=200)
         print(f"[plot] saved {path}")
 
-    LOSS_STYLE = {"Nelder-Mead": dict(color="#2a9d8f", lw=2.0), "L-BFGS": dict(color="#e76f51", lw=2.0),
+    LOSS_STYLE = {"Adam": dict(color="#2a9d8f", lw=2.0),
                   "candidate": dict(color="#2a9d8f", lw=1.0, alpha=0.6), "exploded": dict(color="0.75", lw=0.8),
                   "best": dict(color="black", lw=2.0)}
 
@@ -299,4 +299,7 @@ class Plotter:
                 "u_y": (np.asarray(u2_mean), np.asarray(u2_std)),
                 "u_z": (np.asarray(u3_mean), np.asarray(u3_std))}
         plot_all(ctx, pigp, fem_data)
+
+    def show(self):
+        """Opens every figure still open (the combined maps of both planes) at once."""
         plt.show()

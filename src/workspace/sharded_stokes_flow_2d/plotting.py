@@ -228,6 +228,17 @@ class Plotter:
         y = np.tile(np.linspace(0.0, 1.0, n), len(self.PROFILES)) * h
         return x, y
 
+    def loss(self, history):
+        fig, ax = plt.subplots(figsize=(7, 4.5), layout="constrained")
+        ax.plot(np.arange(1, len(history) + 1), history, color="#2a9d8f", lw=2.0)
+        ax.set_yscale("symlog", linthresh=1e2)      # NLL goes from large positive to negative
+        ax.set_xlabel("iteration")
+        ax.set_ylabel("NLL")
+        ax.grid(alpha=0.25)
+        path = self.outdir / "loss_history.png"
+        fig.savefig(path, dpi=200)
+        print(f"[plot] saved {path}")
+        
     def profiles(self, x, y, pigp, fem_data, n=100):
         fig, axes = plt.subplots(2, 2, figsize=(7, 6.5), layout="constrained")
         for k, (ax, (field, _)) in enumerate(zip(axes.T.ravel(), self.PROFILES)):
@@ -245,7 +256,7 @@ class Plotter:
         axes[1, 0].set_xlabel("$u^x$", fontsize=13)
         axes[1, 1].set_xlabel("$u^y$", fontsize=13)
         axes[0, 0].legend(frameon=False, loc="lower left")
-        path = self.outdir / "profiles.png"
+        path = self.outdir /"plots"/ "profiles.png"
         fig.savefig(path, dpi=200)
         print(f"[plot] saved {path}")
 
@@ -262,4 +273,3 @@ class Plotter:
         pigp = {"u_x": (np.asarray(u1_mean), np.asarray(u1_std)),
                 "u_y": (np.asarray(u2_mean), np.asarray(u2_std))}
         plot_all(ctx, pigp, fem_data)
-        plt.show()

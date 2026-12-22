@@ -54,7 +54,7 @@ def main():
     with step("Data"):
         data = DataPrep(args.shape, args.dim, args.verbose, n_sparse=50 if args.sparse else 0,
                         fem_cache=HERE / "output" / f"fem_sparse_{args.shape}.npz")
-    OUTPUT_DIR = HERE / "output" / (f"{datetime.now():%Y%m%d}_N_train{len(data.y)}_{args.shape}_{args.mode}_{args.nm_iter}"
+    OUTPUT_DIR = HERE / "output" / (f"{datetime.now():%Y%m%d}_N_train{len(data.y)}_{args.shape}_{args.mode}_{args.nm_iter}_off"
                                 + ("_sparse50" if args.sparse else ""))
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     diag = Diagnostics(data.groups, data.y, args.verbose)
@@ -86,8 +86,15 @@ def main():
     plot = Plotter(data, OUTPUT_DIR, args.verbose)
     with step("FEM reference"):
         fem = plot.fem(post.x_test, post.y_test, HERE / "output" / f"fem_reference_{args.shape}.npz")
+    if args.mode == "single":
+        plot.loss(opt.history)
     with step("Plotting"):
         plot.plot(post, u1_mean, u1_std, u2_mean, u2_std, fem)
+    with step("Profiles"):
+        xp, yp = plot.profile_points()
+        (p1, s1), (p2, s2) = Posterior(kmat, data, args.verbose, test_points=(xp, yp)).cal_posterior(final_params)
+        fem_p = plot.fem(xp, yp, HERE / "output" / f"fem_profiles_{args.shape}.npz")
+        plot.profiles(xp, yp, {"u_x": (p1, s1), "u_y": (p2, s2)}, fem_p)
     with step("Summary"):
         diag.save_summary(OUTPUT_DIR / "report.json", opt.logGP, th0, final_params,
                           {"u_x": u1_mean, "u_y": u2_mean}, fem,
