@@ -14,10 +14,12 @@ SHAPES = ("pipe", "sinusoidal")
 # Layout of the interior (f, s) points. Change it here or with --interior on the command line.
 #   "grid"    your rings: every x-station has the same 4 radii and 8 angles
 #   "halton"  same number of points, scattered (scrambled Halton): each point has its own x, radius and angle
+#   "rings"   Fujita's layout: 26 cross-sections from x = 0 to x = L (both ends included), mirror-symmetric
+#             rings whose radii shift from section to section. The inlet points are mirror-symmetric too
 # With "grid", a velocity that wiggles between the repeated radii satisfies every constraint, and minimizing
 # the NLL drives theta into that wiggly (wrong) flow. "halton" leaves no such gap.
-INTERIORS = ("grid", "halton")
-INTERIOR = "halton"
+INTERIORS = ("grid", "halton", "rings")
+INTERIOR = "rings"
 
 # 1.) Creating points
 
@@ -79,6 +81,35 @@ def halton_interior(n, margin=0.99, a=a, seed=0):
     r = jnp.sqrt(h[:, 1]) * margin * radius(x, a)
     t = 2*jnp.pi * h[:, 2]
     return jnp.stack([x, r*jnp.cos(t), r*jnp.sin(t)], axis=1)
+
+def ring_interior(n, margin=0.98, a=a, nx=26):
+    """About n points: nx sections including x = 0 and x = L. One spacing h everywhere, so wide sections get more
+    rings and more points per ring. 4m evenly spaced angles per ring keep y -> -y and z -> -z symmetric."""
+    golden, best = (np.sqrt(5) - 1) / 2, None
+    for h in np.linspace(0.12, 0.30, 400):           # pick the spacing whose count is closest to n
+        pts = []
+        for i, x in enumerate(np.linspace(0.0, L, nx)):
+            R = margin * (W/2 + a*np.sin(2*np.pi*x/L))
+            nr = max(2, int(round(R / h)))
+            shift = (i * golden) % 1.0 * 0.96 + 0.02     # different radii in every section
+            for k in range(nr):
+                r = (k + shift) / nr * R
+                m = max(1, int(round(np.pi * r / (2*h))))
+                t = (np.pi / (4*m) if (i + k) % 2 else 0.0) + np.arange(4*m) * 2*np.pi / (4*m)
+                pts.append(np.stack([np.full(4*m, x), r*np.cos(t), r*np.sin(t)], axis=1))
+        pts = np.concatenate(pts)
+        if best is None or abs(len(pts) - n) < abs(len(best) - n):
+            best = pts
+    return jnp.asarray(best)
+
+def mirror_inlet(n_quarter=55, margin=0.98):
+    """Inlet disk at x = 0: scattered points in one quarter, mirrored in y and z (4 * n_quarter points)."""
+    from scipy.stats import qmc
+    h = qmc.Halton(d=3, scramble=True, seed=90).random(n_quarter)
+    r, t = margin * W/2 * np.sqrt(h[:, 1]), np.pi/2 * h[:, 2]
+    y, z = r*np.cos(t), r*np.sin(t)
+    return {"val": jnp.zeros(4*n_quarter), "xcoord": jnp.zeros(4*n_quarter),
+            "ycoord": jnp.asarray(np.concatenate([y, y, -y, -y])), "zcoord": jnp.asarray(np.concatenate([z, -z, z, -z]))}
 
 def make_interior(R):
     x, y, z = R[:, 0], R[:, 1], R[:, 2]
@@ -201,7 +232,14 @@ class DataPrep:
             "u1_wall", "u2_wall", "u3_wall", "u1_inlet", "u2_inlet", "u3_inlet", "p_inlet",
             "coord_wall", "coord_wall_xz", "points_grid")},
             **{k: g[k + isfx] for k in ("f1_interior", "f2_interior", "f3_interior", "s_interior")})
-        nw, ni, nf = u1_wall["xcoord"].size, p_inlet["xcoord"].size, f1_interior["xcoord"].size
+        t = self.train
+        if interior == "rings":
+            t.f1_interior, t.f2_interior, t.f3_interior, t.s_interior = make_interior(ring_interior(R_f.shape[0], a=t.a))
+            for k in ("u1", "u2", "u3", "p"):
+                setattr(t, f"{k}_inlet", {"id": k, **mirror_inlet()})
+            self.y = jnp.concatenate([d["val"] for d in (t.u1_wall, t.u2_wall, t.u3_wall, t.u1_inlet, t.u2_inlet, t.u3_inlet,
+                                                         t.p_inlet, t.f1_interior, t.f2_interior, t.f3_interior, t.s_interior)])
+        nw, ni, nf = t.u1_wall["xcoord"].size, t.p_inlet["xcoord"].size, t.f1_interior["xcoord"].size
         self.groups = [("u1", nw), ("u2", nw), ("u3", nw),
                        ("Ru1", ni), ("Ru2", ni), ("Ru3", ni), ("Rp", ni),
                        ("f1", nf), ("f2", nf), ("f3", nf), ("s", nf)]

@@ -41,10 +41,10 @@ def main():
     p.add_argument("--shape", choices=SHAPES, default="sinusoidal")
     p.add_argument("--dim", type=int, choices=(DIMS,), default=DIMS)
     p.add_argument("--hyper_path", type=Path)
-    p.add_argument("--n_iter", type=int, default=100)
+    p.add_argument("--n_iter", type=int, default=2500)
     p.add_argument("--params", choices=PARAMS, default=PARAM_MODE)
     p.add_argument("--interior", choices=INTERIORS, default=INTERIOR)
-    p.add_argument("--sparse", action=argparse.BooleanOptionalAction, default=False)
+    p.add_argument("--sparse", type=int, nargs="?", const=200, default=0)      # number of velocity points replacing the wall
     p.add_argument("-v", "--verbose", action="store_true")
     args = p.parse_args()
     if args.mode == "load" and args.hyper_path is None:
@@ -54,10 +54,10 @@ def main():
     print(f"[time] Imports: {IMPORT_TIME:.2f} s")
 
     with step("Data"):
-        data = DataPrep(args.shape, args.dim, args.verbose, n_sparse=40 if args.sparse else 0,
+        data = DataPrep(args.shape, args.dim, args.verbose, n_sparse=args.sparse,
                         fem_cache=HERE / "output" / f"fem_sparse_{args.shape}.npz", interior=args.interior)
     OUTPUT_DIR = HERE / "output" / (f"{datetime.now():%Y%m%d}_N_train{len(data.y)}_{args.shape}_{args.mode}_{args.params}_{args.interior}_{args.n_iter}"
-                                    + ("_sparse" if args.sparse else ""))
+                                    + (f"_sparse{args.sparse}" if args.sparse else ""))
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     diag = Diagnostics(data.groups, data.y, args.verbose, OUTPUT_DIR)
 

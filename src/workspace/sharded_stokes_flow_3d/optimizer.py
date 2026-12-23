@@ -11,7 +11,7 @@ from jax.scipy.linalg import solve_triangular
 
 from k_matrix import ϵ
 
-ADAM_LR = 5e-2        # Fujita used 1e-3
+ADAM_LR = 1e-3       
 
 # Which hyperparameters the optimizer moves. Change it here or with --params on the command line.
 #   "full"    all 40 entries of theta (6 u-u blocks, 3 u-p blocks, p-p)

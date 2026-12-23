@@ -1,7 +1,7 @@
 #!/bin/sh
-#PJM -L rscgrp=share-short
+#PJM -L rscgrp=share-debug
 #PJM -L gpu=1
-#PJM -L elapse=1:00:00
+#PJM -L elapse=0:30:00
 #PJM -g jh250081a
 #PJM -j
 #PJM -o logs/logs_20261222/%n.%j.out
@@ -20,4 +20,4 @@ nvidia-smi
 
 cd /work/jh250081a/n15005/Stokes-Flow-PIGP-Workspace/src/workspace/sharded_stokes_flow_3d
 
-uv run python main.py
+uv run python main.py --sparse --n_iter 2500
