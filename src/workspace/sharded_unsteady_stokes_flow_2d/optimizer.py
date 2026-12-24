@@ -11,7 +11,7 @@ from jax.scipy.linalg import solve_triangular
 
 from k_matrix import ϵ
 
-ADAM_LR = 5e-2        # Fujita used 1e-3
+ADAM_LR = 1e-3        # Fujita's value
 
 # Which hyperparameters the optimizer moves. Change it here or with --params on the command line.
 #   "full"    all 40 entries of theta (6 u-u blocks, 3 u-p blocks, p-p)
@@ -21,7 +21,7 @@ ADAM_LR = 5e-2        # Fujita used 1e-3
 #             The pipe is round, so u_y / u_z and the y / z directions are interchangeable
 # theta stays 40 numbers everywhere else (kernel, K, posterior, hyper_*.json): z -> theta_from_z(z) -> logGP
 PARAMS = ("full", "indep", "axisym")
-PARAM_MODE = "axisym"
+PARAM_MODE = "indep"       # not "axisym": it ties ly = lz, and lz is now the time scale
 CROSS_OFF = -20.0
 
 def theta_from_z(z, mode):
@@ -45,7 +45,7 @@ def z_from_theta(theta, mode):
 
 # Fujita's start
 theta_init = jnp.array([
-    0.0, -0.5, -0.5, -0.5,   # u1-u1 alpha lx ly lz
+    0.0, -0.5, -0.5, -0.5,   # u1-u1 alpha lx ly lt
     0.0, -0.5, -0.5, -0.5,   # u1-u2
     0.0, -0.5, -0.5, -0.5,   # u1-u3
     0.0, -0.5, -0.5, -0.5,   # u2-u2
@@ -82,7 +82,7 @@ theta_init = jnp.array([
 PARAM_BLOCKS = ["u1u1", "u1u2", "u1u3", "u2u2", "u2u3", "u3u3", "u1p", "u2p", "u3p", "pp"]
 
 def report_theta(theta):
-    print(f"  {'block':<6}{'gamma':>9}{'lx':>9}{'ly':>9}{'lz':>9}")
+    print(f"  {'block':<6}{'gamma':>9}{'lx':>9}{'ly':>9}{'lt':>9}")
     for i, name in enumerate(PARAM_BLOCKS):
         g  = float(theta[4*i])
         log_lx = float((theta[4*i + 1]))
