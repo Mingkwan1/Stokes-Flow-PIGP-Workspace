@@ -20,4 +20,4 @@ nvidia-smi
 
 cd /work/jh250081a/n15005/Stokes-Flow-PIGP-Workspace/src/workspace/sharded_unsteady_stokes_flow_2d
 
-uv run python main.py 
+uv run python main.py --n_iter 4000
