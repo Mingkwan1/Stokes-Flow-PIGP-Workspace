@@ -16,11 +16,15 @@ src/workspace/outputs_unsteady_stokes_flow
 src/workspace/outputs_unsteady_stokes_flow_2
 src/workspace/cache_outputs
 src/workspace/_init_.py
-
+src/workspace/sharded_stokes_flow_2d/output
+src/workspace/sharded_unsteady_stokes_flow_2d/output
+src/workspace/stokes_flow/new_2D_output_exp
 u_prediction.png
 
-src/workspace/stokes_flow/output_adam/sinusoidal/
+src/workspace/sharded_unsteady_stokes_flow_2d/output
 
+src/workspace/stokes_flow/output_adam/sinusoidal/
+src/workspace/sharded_stokes_flow_3d/output
 run_err.log
 run.log.d[0-9]*
 .d[0-9]*_nodeinfo
