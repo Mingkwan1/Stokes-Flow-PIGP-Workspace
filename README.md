@@ -4,7 +4,7 @@
 
 *Unsteady case, started from rest. Rows: PIGP, FEM reference, absolute error, relative error.*
 
-Infers Stokes velocity fields by Gaussian process regression. The kernels are built so that the momentum equation, incompressibility and periodicity enter as training data. Three independent cases:
+Infers Stokes velocity fields and pressure field via Gaussian process regression. The kernels are built so that the momentum equation, incompressibility and periodicity enter as training data. Three independent cases:
 
 | Case | Folder | Domain |
 |---|---|---|
