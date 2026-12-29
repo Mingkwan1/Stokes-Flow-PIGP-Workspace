@@ -277,6 +277,6 @@ FEM solutions are cached as `output/fem_*.npz` and recomputed when the geometry,
 
 ## License
 
-Free to use, modify and redistribute, but not to train AI models. See [LICENSE](LICENSE).
+Free to use, modify and redistribute for research or personal projects, but not to train generative AI models. See [LICENSE](LICENSE).
 
 This is a source-available license, not an OSI-approved open source license, because it restricts a field of use. Dependencies keep their own licenses.
