@@ -10,7 +10,7 @@ Infers Stokes velocity fields and pressure field via Gaussian process regression
 |---|---|---|
 | Steady 2D | `sharded_stokes_flow_2d` | Sinusoidal or straight channel |
 | Steady 3D | `sharded_stokes_flow_3d` | Sinusoidal or straight pipe |
-| Unsteady 2D | `sharded_unsteady_stokes_flow_2d` | Same channel, started from rest |
+| Unsteady 2D | `sharded_unsteady_stokes_flow_2d` (currently not built) | Same channel, started from rest |
 
 "Sharded" means the code is split into modules. It runs on a single device, not across several GPUs.
 
